@@ -24,7 +24,8 @@ Config: [`wrangler.jsonc`](../wrangler.jsonc) (Workers **static assets**, SPA fa
 
 ```bash
 flutter pub get
-flutter build web --release --dart-define=ALLOW_DEMO_PACKS=true
+flutter build web --release --no-wasm-dry-run --pwa-strategy=none \
+  --dart-define=ALLOW_DEMO_PACKS=true
 npx wrangler deploy --name vectorlab-flutter-web
 ```
 

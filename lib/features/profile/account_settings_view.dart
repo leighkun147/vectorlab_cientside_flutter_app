@@ -237,7 +237,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
     final lockedGender = profile.gender;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         GestureDetector(
           onTap: widget.onBack,
@@ -285,12 +285,17 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'Managed by Telegram',
-                        style: TextStyle(
+                        profile.telegramUsername != null &&
+                                profile.telegramUsername!.isNotEmpty
+                            ? '@${profile.telegramUsername}'
+                            : (profile.telegramId != null
+                                ? 'TG ${profile.telegramId}'
+                                : 'Managed by Telegram'),
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: VlColors.hint,
@@ -574,6 +579,23 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                 style: TextStyle(fontSize: 12, color: VlColors.hint),
               ),
               const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    ref.read(appControllerProvider).signOut();
+                  });
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                  foregroundColor: VlColors.text,
+                ),
+                child: Text(
+                  ref.watch(appControllerProvider).demoMode
+                      ? 'Exit demo'
+                      : 'Sign out',
+                ),
+              ),
+              const SizedBox(height: 16),
               if (!_deleteOpen)
                 OutlinedButton(
                   onPressed: () => setState(() => _deleteOpen = true),

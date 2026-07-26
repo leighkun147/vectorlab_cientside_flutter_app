@@ -42,10 +42,25 @@ class StudyTab extends ConsumerWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            'Could not load curriculum.\n${app.chaptersError}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: VlColors.hint, fontSize: 13),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Could not load curriculum.\n${app.chaptersError}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: VlColors.hint, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () =>
+                    ref.read(appControllerProvider).reloadChapters(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: VlColors.accentGreen,
+                  foregroundColor: Colors.black,
+                ),
+                child: const Text('Retry'),
+              ),
+            ],
           ),
         ),
       );
@@ -61,7 +76,7 @@ class StudyTab extends ConsumerWidget {
     return Stack(
       children: [
         ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             if (app.vault.isNotEmpty && !showingChapters)
               _MistakeVaultBanner(

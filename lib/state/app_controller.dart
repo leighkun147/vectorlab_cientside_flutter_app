@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/config/api_config.dart';
@@ -109,6 +112,9 @@ class AppController extends ChangeNotifier {
   bool profileSettingsFocus = false;
   bool onboardingVisible = false;
 
+  /// True while waiting for Telegram Login Widget deep-link callback.
+  bool telegramLoginPending = false;
+
   ToastMessage? toast;
   bool chaptersReady = false;
   String? chaptersError;
@@ -130,6 +136,11 @@ class AppController extends ChangeNotifier {
           final profile = data['profile'];
           if (profile is Map) {
             _applyProfileMap(Map<String, dynamic>.from(profile));
+            if (isAuthenticated) {
+              onboardingVisible = await _evaluateNeedsOnboarding(
+                isNewUser: false,
+              );
+            }
           }
         } on ApiException catch (e) {
           if (e.isSessionSuperseded || e.statusCode == 401) {
@@ -162,6 +173,25 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> reloadChapters() async {
+    chaptersError = null;
+    chaptersReady = false;
+    notifyListeners();
+    try {
+      await _chapters.load();
+      final grades = _chapters.grades();
+      if (grades.isNotEmpty && !grades.contains(selectedGrade)) {
+        selectedGrade = grades.contains(12) ? 12 : grades.last;
+      }
+      chaptersReady = true;
+      chaptersError = null;
+    } catch (e) {
+      chaptersError = e.toString();
+      chaptersReady = false;
+    }
+    notifyListeners();
+  }
+
   Future<void> _applyAuth({
     required String token,
     String? uid,
@@ -176,6 +206,10 @@ class AppController extends ChangeNotifier {
   }
 
   void _applyProfileMap(Map<String, dynamic> p) {
+    final tgId = int.tryParse('${p['telegramId'] ?? p['telegram_id'] ?? ''}');
+    final fromUid = userUid != null && userUid!.startsWith('telegram_')
+        ? int.tryParse(userUid!.substring('telegram_'.length))
+        : null;
     userProfile = UserProfile(
       name: (p['name'] ?? userProfile.name).toString(),
       grade: int.tryParse('${p['grade']}') ?? userProfile.grade,
@@ -197,6 +231,9 @@ class AppController extends ChangeNotifier {
           ) ??
           0,
       tierLevel: (p['tier_level'] ?? 'free').toString(),
+      telegramId: tgId ?? fromUid ?? userProfile.telegramId,
+      telegramUsername: (p['telegramUsername'] ?? p['username'])?.toString() ??
+          userProfile.telegramUsername,
     );
     selectedGrade = userProfile.grade;
   }
@@ -225,8 +262,70 @@ class AppController extends ChangeNotifier {
     await _applyAuth(token: token, uid: uid, sessionId: sid);
     if (profile is Map) {
       _applyProfileMap(Map<String, dynamic>.from(profile));
+      onboardingVisible = await _evaluateNeedsOnboarding(
+        isNewUser: data['isNewUser'] == true,
+      );
+    } else {
+      // Deep-link token-only callback — wait for /api/user/profile before gating.
+      onboardingVisible = false;
     }
+    demoMode = false;
+    telegramLoginPending = false;
     sessionKickMessage = null;
+
+    notifyListeners();
+  }
+
+  /// TMA-aligned gate: full overlay only for new / first-time users.
+  /// Returning users with gaps get a settings nudge, not the overlay.
+  Future<bool> _evaluateNeedsOnboarding({required bool isNewUser}) async {
+    final tgId = userProfile.telegramId?.toString() ??
+        (userUid != null && userUid!.startsWith('telegram_')
+            ? userUid!.substring('telegram_'.length)
+            : null);
+    final prefs = await SharedPreferences.getInstance();
+    final cacheKey = tgId != null && tgId.isNotEmpty ? 'vl_onboarded_$tgId' : null;
+    final cachedOnboarded =
+        cacheKey != null && prefs.getString(cacheKey) == '1';
+    final isFirstTime = userProfile.isFirstTime;
+    final serverReturning = !isNewUser && !isFirstTime;
+
+    if (isNewUser || isFirstTime) {
+      // New / wiped account — never trust a stale local onboarded flag.
+      if (cacheKey != null) await prefs.remove(cacheKey);
+      return true;
+    }
+
+    if (cachedOnboarded || serverReturning || userProfile.profileComplete) {
+      if (cacheKey != null) await prefs.setString(cacheKey, '1');
+      return false;
+    }
+
+    // Incomplete returning profile — nudge via settings, not full overlay.
+    return false;
+  }
+
+  Future<bool> evaluateNeedsOnboardingPublic({required bool isNewUser}) =>
+      _evaluateNeedsOnboarding(isNewUser: isNewUser);
+
+  Future<void> markOnboardedLocally() async {
+    final tgId = userProfile.telegramId?.toString() ??
+        (userUid != null && userUid!.startsWith('telegram_')
+            ? userUid!.substring('telegram_'.length)
+            : null);
+    if (tgId == null || tgId.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('vl_onboarded_$tgId', '1');
+  }
+
+  void beginTelegramLogin() {
+    telegramLoginPending = true;
+    sessionKickMessage = null;
+    notifyListeners();
+  }
+
+  void cancelTelegramLogin() {
+    telegramLoginPending = false;
     notifyListeners();
   }
 
@@ -236,6 +335,7 @@ class AppController extends ChangeNotifier {
     userUid = null;
     activeSessionId = null;
     demoMode = false;
+    telegramLoginPending = false;
     _packs.authToken = null;
     _api.authToken = null;
     sessionKickMessage = message;
@@ -243,9 +343,20 @@ class AppController extends ChangeNotifier {
   }
 
   void enterDemoMode() {
+    // Called after a short UI delay from the login button so we are past the
+    // gesture frame (sync notify mid-tap blanked Skia/CanvasKit on some GPUs).
     demoMode = true;
+    telegramLoginPending = false;
     sessionKickMessage = null;
-    userProfile = userProfile.copyWith(name: 'Demo Student');
+    onboardingVisible = false;
+    activeTab = AppTab.study;
+    studyView = StudyViewMode.subjects;
+    selectedSubject = null;
+    userProfile = userProfile.copyWith(
+      name: 'Demo Student',
+      profileComplete: true,
+      isFirstTime: false,
+    );
     notifyListeners();
   }
 
@@ -255,6 +366,11 @@ class AppController extends ChangeNotifier {
     userUid = null;
     activeSessionId = null;
     demoMode = false;
+    telegramLoginPending = false;
+    onboardingVisible = false;
+    profileLibraryFocus = false;
+    profileSettingsFocus = false;
+    userProfile = const UserProfile(name: 'Student', streak: 1);
     _packs.authToken = null;
     _api.authToken = null;
     notifyListeners();
@@ -279,6 +395,11 @@ class AppController extends ChangeNotifier {
 
   void setActiveTab(AppTab tab) {
     if (activeTab == tab) return;
+    // Leaving Profile clears sticky library/settings subviews (TMA clears focus).
+    if (activeTab == AppTab.profile && tab != AppTab.profile) {
+      profileLibraryFocus = false;
+      profileSettingsFocus = false;
+    }
     activeTab = tab;
     notifyListeners();
   }
@@ -332,6 +453,7 @@ class AppController extends ChangeNotifier {
 
   void finishOnboarding() {
     onboardingVisible = false;
+    unawaited(markOnboardedLocally());
     notifyListeners();
   }
 
@@ -570,20 +692,32 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> _flushPendingSessions() async {
-    if (!isAuthenticated) return;
+  /// Returns `true` when there was nothing to flush or flush succeeded.
+  Future<bool> _flushPendingSessions({bool silent = false}) async {
+    if (!isAuthenticated) return true;
     final pending = await _pendingQueue.load();
-    if (pending.isEmpty) return;
+    if (pending.isEmpty) return true;
     try {
       await _api.completeSessionBatch(pending);
       await _pendingQueue.clear();
-      showToast(
-        'Synced ${pending.length} offline session${pending.length == 1 ? '' : 's'}',
-      );
+      if (!silent) {
+        showToast(
+          'Synced ${pending.length} offline session${pending.length == 1 ? '' : 's'}',
+        );
+      }
+      return true;
     } catch (e) {
       debugPrint('[VL] pending flush failed: $e');
+      if (!silent) {
+        showToast('Could not sync offline sessions', type: ToastType.error);
+      }
+      return false;
     }
   }
+
+  /// Public wrapper for Profile “Sync with Server”.
+  Future<bool> flushPendingSessionsPublic({bool silent = false}) =>
+      _flushPendingSessions(silent: silent);
 
   void endQuiz() {
     quizActive = false;
@@ -638,6 +772,87 @@ class AppController extends ChangeNotifier {
     examActive = false;
     examShowReview = true;
     notifyListeners();
+    // Fire-and-forget XP sync (same checkpoint as TMA exam review).
+    unawaited(_syncExamSession());
+  }
+
+  /// TMA Exit — leave exam without review / XP sync.
+  void abandonExam() {
+    examActive = false;
+    examShowReview = false;
+    examQuestions = [];
+    examAnswers = {};
+    examCurrentIndex = 0;
+    notifyListeners();
+  }
+
+  Future<void> _syncExamSession() async {
+    final questions = <Map<String, dynamic>>[];
+    for (var i = 0; i < examQuestions.length; i++) {
+      final q = examQuestions[i];
+      final selected = examAnswers[i];
+      final correct = q.correctAnswerIndex;
+      final isCorrect = selected != null && selected == correct;
+      questions.add({
+        'questionId': q.id,
+        'topic': q.topic,
+        'subject': q.subject,
+        'selectedIndex': selected ?? -1,
+        'correctIndex': correct,
+        'isCorrect': isCorrect,
+        'timeSpentSeconds': 0,
+        'timedOut': false,
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+      });
+    }
+    final correctCount = questions.where((q) => q['isCorrect'] == true).length;
+    final wrongCount = questions.length - correctCount;
+    final xpEarned = correctCount * 10;
+    final totalTime = (examTimeLimit - examTimeLeft).clamp(0, examTimeLimit);
+
+    userProfile = userProfile.copyWith(xp: userProfile.xp + xpEarned);
+    notifyListeners();
+
+    final payload = <String, dynamic>{
+      'sessionId': sessionId ?? _uuid.v4(),
+      'sessionType': 'exam',
+      'subject': examSubject ?? 'exam',
+      'grade': selectedGrade,
+      'xpEarned': xpEarned,
+      'correctCount': correctCount,
+      'wrongCount': wrongCount,
+      'totalTime': totalTime,
+      'questions': questions,
+    };
+
+    if (!isAuthenticated) {
+      await _pendingQueue.enqueue(payload);
+      return;
+    }
+
+    try {
+      final result = await _api.completeSession(payload);
+      if (result['xp'] != null) {
+        userProfile = userProfile.copyWith(
+          xp: int.tryParse('${result['xp']}') ?? userProfile.xp,
+          accuracy:
+              int.tryParse('${result['accuracy']}') ?? userProfile.accuracy,
+          streak: int.tryParse('${result['streak']}') ?? userProfile.streak,
+        );
+        notifyListeners();
+      }
+    } on ApiException catch (e) {
+      debugPrint('[VL] exam session sync failed: $e');
+      await _pendingQueue.enqueue(payload);
+      if (e.isSessionSuperseded) {
+        await handleSessionExpired(
+          'Your account was logged in from another device.',
+        );
+      }
+    } catch (e) {
+      debugPrint('[VL] exam session sync failed: $e');
+      await _pendingQueue.enqueue(payload);
+    }
   }
 
   void closeExamReview() {
@@ -691,10 +906,10 @@ class AppController extends ChangeNotifier {
   }
 
   bool get hideBottomNav =>
-      quizActive || examActive || quizShowSummary || examShowReview;
+      quizActive || examActive || quizShowSummary;
 
   bool get hideHeader =>
-      quizActive || examActive || quizShowSummary || examShowReview;
+      quizActive || examActive || quizShowSummary;
 
   /// Ignore unused config lint when demo flag referenced from UI only.
   static bool get demoPacksEnabled => ApiConfig.allowDemoPacks;

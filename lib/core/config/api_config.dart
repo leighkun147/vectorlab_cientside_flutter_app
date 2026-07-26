@@ -22,4 +22,12 @@ abstract final class ApiConfig {
     'ALLOW_DEMO_PACKS',
     defaultValue: true,
   );
+  /// Hosted Telegram Login Widget page (Custom Tabs / in-app browser).
+  static String telegramLoginUrl({
+    String redirect = 'vectorlab://auth-callback',
+  }) {
+    final base = apiBaseUrl.replaceAll(RegExp(r'/$'), '');
+    final q = Uri.encodeQueryComponent(redirect);
+    return '$base/auth/telegram-login?redirect=$q';
+  }
 }

@@ -56,13 +56,20 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
     if (app.isAuthenticated) {
       try {
-        await ref.read(apiClientProvider).post('/api/user/onboard', body: {
-          'username': app.userProfile.name,
-          'grade': _grade,
-          'gender': _gender,
-          'phoneNumber': phone,
-          'notificationsEnabled': false,
-        });
+        final data = await ref.read(apiClientProvider).post(
+          '/api/user/onboard',
+          body: {
+            'username': app.userProfile.name,
+            'grade': _grade,
+            'gender': _gender,
+            'phoneNumber': phone,
+            'notificationsEnabled': false,
+          },
+        );
+        final profile = data['profile'];
+        if (profile is Map) {
+          app.applyProfileFromApi(Map<String, dynamic>.from(profile));
+        }
       } catch (_) {}
     }
 

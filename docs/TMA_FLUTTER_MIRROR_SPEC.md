@@ -74,20 +74,21 @@ Default Flutter `API_URL` = `https://vectorlab-backend-cloudflare.vectorlabs-dev
 
 ### Flutter
 
-Flutter is **not** a Telegram WebApp, so it has no `initData`. Native Login Widget HMAC is a **different** Telegram scheme and is **not** on the current Worker.
+Flutter is **not** a Telegram WebApp, so it has no `initData`. It uses the Telegram **Login Widget** HMAC (different scheme from WebApp) on the shared Worker:
 
-**Locked constraint:** we do not modify `vectorlab-backend-cloudflare` / orchestrator for Flutter. Therefore:
+1. App opens `GET /auth/telegram-login` (Custom Tab / in-app browser)
+2. Widget posts to `POST /api/auth/telegram-login`
+3. Worker verifies widget HMAC → JWT + `auth_sessions` rotate → redirect `vectorlab://auth-callback?token=…`
+4. Flutter stores JWT (same `telegram_{id}` user as TMA)
 
 | Path | Status |
 |------|--------|
 | Call same APIs as TMA once a JWT exists | Yes |
 | Demo packs / local UI without JWT | Yes (`ALLOW_DEMO_PACKS`) |
-| New `/api/auth/telegram-login`, `auth_sessions`, hosted Login page on Worker | **Out of scope** — do not ship |
-| Paste/import a JWT issued by TMA (dev) | Optional later |
+| `/api/auth/telegram-login`, `auth_sessions`, hosted Login page | **Shipped** on CF Worker |
+| Paste/import a JWT issued by TMA (dev) | Optional |
 
-Client still keeps secure storage + 401 handling so when a TMA-compatible token is present, behavior matches the Mini App.
-
-See also root `TELEGRAM_AUTH_OPTIONS.md` (historical options; backend stays TMA-as-is).
+See also root `TELEGRAM_AUTH_OPTIONS.md`.
 
 ---
 
@@ -99,10 +100,10 @@ See also root `TELEGRAM_AUTH_OPTIONS.md` (historical options; backend stays TMA-
 | `BottomNav.jsx` 5 tabs glass | `vl_bottom_nav.dart` | Done |
 | Hide nav on quiz/exam | `hideBottomNav` | Done |
 | Toast | `toast_overlay.dart` | Done |
-| Login gate (Flutter-only) | `features/auth/login_screen.dart` | Done (demo + JWT store; no Flutter-only Worker auth) |
+| Login gate | `features/auth/login_screen.dart` | Done (Telegram Widget + demo) |
 | Secure session store | `data/session_storage.dart` | Done |
 | API client + 401 handling | `data/api_client.dart` | Done (same TMA API base) |
-| CF Worker / Orchestrator changes | — | **Forbidden** — use TMA backends as-is |
+| CF Worker telegram-login + auth_sessions | shared backend | Done |
 | Onboarding overlay | `features/onboarding/onboarding_flow.dart` | Done (ET phone 09+8) |
 | Account settings | `features/profile/account_settings_view.dart` | Done |
 | Offline session queue | `data/session_pending_queue.dart` | Done |
@@ -167,7 +168,8 @@ Auth header: `Authorization: Bearer <token>`
 | Method | Path | When |
 |--------|------|------|
 | POST | `/api/auth/telegram` | TMA only |
-| POST | `/api/auth/telegram-login` | Flutter (to add) |
+| POST | `/api/auth/telegram-login` | Flutter Login Widget |
+| GET | `/auth/telegram-login` | Hosted Widget page |
 | GET | `/api/user/profile` | Bootstrap / refresh |
 | POST | `/api/user/update` | Settings |
 | POST | `/api/user/onboard` | Onboarding finish |
@@ -232,7 +234,7 @@ From TMA `writePolicy.js`:
 9. ~~Live H2H / olympiad against existing TMA APIs~~  
 10. Visual parity pass side-by-side with TMA  
 11. Olympiad crash resume + deep links `match_` / `challengeId_`  
-12. ~~Do not ship Flutter-only Worker auth~~ (backends stay TMA-as-is)  
+12. Telegram Login Widget + `auth_sessions` on CF Worker — done
 
 ---
 

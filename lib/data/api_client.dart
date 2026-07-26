@@ -63,6 +63,12 @@ class ApiClient {
 
   Future<Map<String, dynamic>> fetchProfile() => get('/api/user/profile');
 
+  Future<Map<String, dynamic>> fetchCredits() => get('/api/credits');
+
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> body) {
+    return post('/api/user/update', body: body);
+  }
+
   Future<Map<String, dynamic>> completeSession(Map<String, dynamic> payload) {
     return post('/api/session/complete', body: payload);
   }
