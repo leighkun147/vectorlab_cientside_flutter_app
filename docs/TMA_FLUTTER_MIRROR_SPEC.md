@@ -123,14 +123,18 @@ See also root `TELEGRAM_AUTH_OPTIONS.md` (superseded lean: Login Widget + custom
 | Login gate (Flutter-only) | `features/auth/login_screen.dart` | Done (UI + launch) |
 | Secure session store | `data/session_storage.dart` | Done |
 | API client + 401 kick | `data/api_client.dart` | Done (client) |
-| CF `auth_sessions` + `/api/auth/telegram-login` | Worker | **Backend pending** |
+| CF `auth_sessions` + `/api/auth/telegram-login` | Worker | Done (migrate + deploy; set `TELEGRAM_BOT_USERNAME`) |
+| Hosted Login Widget page | `GET /auth/telegram-login` | Done |
 | Onboarding overlay | `features/onboarding/onboarding_flow.dart` | Done (ET phone 09+8) |
 | Account settings | `features/profile/account_settings_view.dart` | Done |
 | Offline session queue | `data/session_pending_queue.dart` | Done |
 | Exams `get-bundle` | `question_pack_service.loadExamBundle` | Done (Worker + demo) |
 | Challenge lobby → battle pack | Community `_enterArena` | Done (Worker + demo) |
+| Live H2H | `head_to_head_hub.dart` | Done (API + demo fallback) |
+| Live olympiad exam (no keys) | `olympiad_exam_view.dart` | Done |
 | Olympiad crash resume | — | Pending |
 | Deep link `match_` / `challengeId_` | — | Pending |
+| Visual parity pass vs TMA | — | In progress |
 
 **Tabs:** Study · Community · Rankings · Exams · Profile
 
@@ -239,16 +243,17 @@ From TMA `writePolicy.js`:
 ## 8. Remaining port order
 
 1. ~~Foundation shell + Study quiz UI~~  
-2. ~~Auth client (`flutter_secure_storage`) + 401 kick~~ (CF session table still to deploy)  
+2. ~~Auth client (`flutter_secure_storage`) + 401 kick~~  
 3. ~~Study session sync when authenticated~~ + ~~offline pending queue~~  
 4. ~~Exams tab (catalog + timed exam + review, Worker `get-bundle` + demo)~~  
-5. ~~Community hub (challenges create/join → battle pack, H2H demo duel, olympiad hub)~~  
+5. ~~Community hub (challenges create/join → battle pack, H2H, olympiad hub)~~  
 6. ~~Rankings podium + cache + sticky self~~  
 7. ~~Onboarding overlay (grade/gender/phone 09+8)~~  
 8. ~~Account settings deep form~~  
-9. Wire live H2H matchmake + olympiad exam (no answer keys on device) end-to-end  
-10. Visual parity pass side-by-side with TMA  
-11. CF `auth_sessions` + `POST /api/auth/telegram-login` (+ optional hosted login page)  
+9. ~~CF `auth_sessions` + `POST /api/auth/telegram-login` + hosted Login Widget~~ (deploy + `TELEGRAM_BOT_USERNAME`)  
+10. ~~Live H2H matchmake/start/answer~~ + ~~olympiad exam without keys~~  
+11. Visual parity pass side-by-side with TMA  
+12. Olympiad crash resume + deep links `match_` / `challengeId_`  
 
 ---
 

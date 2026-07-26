@@ -6,13 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/vl_colors.dart';
+import '../../data/api_client.dart';
+import '../../data/question_pack_service.dart';
 import '../../data/subject_meta.dart';
 import '../../models/question.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 import '../study/widgets/practice_question.dart';
 
-/// Mirrors TMA `HeadToHeadHub` — config → search → found → live (demo-capable).
+/// Mirrors TMA `HeadToHeadHub` — config → search → found → live (API + demo fallback).
 class HeadToHeadHub extends ConsumerStatefulWidget {
   const HeadToHeadHub({super.key, this.defaultExpanded = true});
 
@@ -36,6 +38,8 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
   int _youScore = 0;
   int _rivalScore = 0;
   String _rivalName = 'Rival';
+  Map<String, dynamic>? _match;
+  bool _liveApi = false;
 
   @override
   void initState() {
@@ -54,18 +58,120 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     setState(() {
       _busy = true;
       _phase = 'searching';
+      _match = null;
+      _liveApi = false;
     });
+
+    final app = ref.read(appControllerProvider);
+    final startedAt = DateTime.now();
+
+    if (app.isAuthenticated) {
+      try {
+        final data = await ref.read(apiClientProvider).h2hMatchmake(
+              subject: _subjectKey!,
+              chapter: _chapterName!,
+              questionCount: _questionCount,
+            );
+        final match = data['match'];
+        final elapsed = DateTime.now().difference(startedAt).inMilliseconds;
+        if (elapsed < 1800) {
+          await Future<void>.delayed(Duration(milliseconds: 1800 - elapsed));
+        }
+        if (!mounted) return;
+        final opponent = match is Map ? match['opponent'] : null;
+        setState(() {
+          _busy = false;
+          _phase = 'found';
+          _liveApi = true;
+          _match = match is Map ? Map<String, dynamic>.from(match) : null;
+          _rivalName = (opponent is Map
+                  ? opponent['name']
+                  : null)
+              ?.toString() ??
+              'Rival';
+        });
+        return;
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        ref.read(appControllerProvider).showToast(e.message, type: ToastType.error);
+        setState(() {
+          _busy = false;
+          _phase = 'config';
+        });
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        ref.read(appControllerProvider).showToast(
+              'Matchmaking failed',
+              type: ToastType.error,
+            );
+        setState(() {
+          _busy = false;
+          _phase = 'config';
+        });
+        return;
+      }
+    }
+
     await Future<void>.delayed(const Duration(milliseconds: 2200));
     if (!mounted) return;
     setState(() {
       _busy = false;
       _phase = 'found';
+      _liveApi = false;
       _rivalName = ['Abebe', 'Hanna', 'Yonas', 'Sara'][Random().nextInt(4)];
     });
   }
 
   Future<void> _startBattle() async {
     setState(() => _busy = true);
+    final app = ref.read(appControllerProvider);
+
+    if (_liveApi && _match != null && app.isAuthenticated) {
+      try {
+        final id = _match!['id']?.toString() ?? '';
+        final started = await ref.read(apiClientProvider).h2hStart(id);
+        final match = started['match'];
+        if (match is Map) {
+          _match = Map<String, dynamic>.from(match);
+        }
+        final packs = ref.read(questionPackServiceProvider);
+        packs.authToken = app.authToken;
+        final raw = await packs.loadH2hPack(id);
+        final ids = (_match?['question_ids'] as List?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [];
+        final byId = {for (final q in raw) q.id: q};
+        final ordered = ids.isNotEmpty
+            ? ids.map((i) => byId[i]).whereType<VlQuestion>().toList()
+            : raw;
+        if (ordered.isEmpty) throw PackLoadException('No questions for match');
+        if (!mounted) return;
+        setState(() {
+          _questions = ordered;
+          _index = int.tryParse('${_match?['current_index']}') ?? 0;
+          _selected = null;
+          _locked = false;
+          _youScore = int.tryParse('${_match?['human_score']}') ?? 0;
+          _rivalScore = int.tryParse('${_match?['bot_score']}') ?? 0;
+          _phase = 'live';
+          _busy = false;
+        });
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        app.showToast(
+          e is ApiException || e is PackLoadException
+              ? e.toString()
+              : 'Failed to start duel',
+          type: ToastType.error,
+        );
+        setState(() => _busy = false);
+        return;
+      }
+    }
+
     final raw = await rootBundle.loadString('assets/data/demo_questions.json');
     final data = jsonDecode(raw) as Map<String, dynamic>;
     var list = (data['questions'] as List)
@@ -87,13 +193,42 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     });
   }
 
-  void _onSelect(int idx) {
+  Future<void> _onSelect(int idx) async {
     if (_locked || _questions.isEmpty) return;
     final q = _questions[_index];
     final correct = idx == q.correctAnswerIndex;
     setState(() {
       _selected = idx;
       _locked = true;
+    });
+
+    if (_liveApi && _match != null) {
+      try {
+        final data = await ref.read(apiClientProvider).h2hAnswer(
+              _match!['id'].toString(),
+              questionIndex: _index,
+              result: correct ? 'correct' : 'wrong',
+            );
+        final match = data['match'];
+        if (match is Map && mounted) {
+          setState(() {
+            _match = Map<String, dynamic>.from(match);
+            _youScore = int.tryParse('${match['human_score']}') ?? _youScore;
+            _rivalScore = int.tryParse('${match['bot_score']}') ?? _rivalScore;
+          });
+        }
+        ref.read(appControllerProvider).showToast(
+              correct ? 'Round locked' : 'Wrong',
+              type: correct ? ToastType.success : ToastType.error,
+            );
+      } on ApiException catch (e) {
+        ref.read(appControllerProvider).showToast(e.message, type: ToastType.error);
+        if (mounted) setState(() => _locked = false);
+      }
+      return;
+    }
+
+    setState(() {
       if (correct) {
         _youScore += 3;
       } else {
@@ -107,6 +242,21 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
   }
 
   void _next() {
+    if (_liveApi && _match != null) {
+      final status = _match!['status']?.toString();
+      final serverIdx = int.tryParse('${_match!['current_index']}') ?? (_index + 1);
+      if (status == 'completed' || serverIdx >= _questions.length) {
+        setState(() => _phase = 'result');
+        return;
+      }
+      setState(() {
+        _index = serverIdx.clamp(0, _questions.length - 1);
+        _selected = null;
+        _locked = false;
+      });
+      return;
+    }
+
     if (_index >= _questions.length - 1) {
       setState(() => _phase = 'result');
       return;
@@ -118,13 +268,21 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     });
   }
 
-  void _reset() {
+  Future<void> _reset() async {
+    final id = _match?['id']?.toString();
+    if (_liveApi && id != null && id.isNotEmpty) {
+      try {
+        await ref.read(apiClientProvider).h2hAbandon(id);
+      } catch (_) {}
+    }
     setState(() {
       _phase = 'config';
       _questions = [];
       _index = 0;
       _selected = null;
       _locked = false;
+      _match = null;
+      _liveApi = false;
     });
   }
 

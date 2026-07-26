@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/vl_colors.dart';
 import '../../data/exams_catalog_repository.dart';
-import '../../data/question_pack_service.dart';
 import '../../models/question.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';

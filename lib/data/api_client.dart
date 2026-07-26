@@ -83,6 +83,77 @@ class ApiClient {
     });
   }
 
+  Future<Map<String, dynamic>> h2hMatchmake({
+    required String subject,
+    required String chapter,
+    required int questionCount,
+  }) {
+    return post('/api/h2h/matchmake', body: {
+      'subject': subject,
+      'chapter': chapter,
+      'questionCount': questionCount,
+    });
+  }
+
+  Future<Map<String, dynamic>> h2hStart(String matchId) {
+    return post('/api/h2h/$matchId/start');
+  }
+
+  Future<Map<String, dynamic>> h2hGet(String matchId) {
+    return get('/api/h2h/$matchId');
+  }
+
+  Future<Map<String, dynamic>> h2hAnswer(
+    String matchId, {
+    required int questionIndex,
+    required String result,
+  }) {
+    return post('/api/h2h/$matchId/answer', body: {
+      'questionIndex': questionIndex,
+      'result': result,
+    });
+  }
+
+  Future<Map<String, dynamic>> h2hAbandon(String matchId) {
+    return post('/api/h2h/$matchId/abandon');
+  }
+
+  Future<Map<String, dynamic>> olympiadsActive() => get('/api/olympiads/active');
+
+  Future<Map<String, dynamic>> olympiadsLeaderboard({String? id}) {
+    return get('/api/olympiads/leaderboard', query: {
+      if (id != null && id.isNotEmpty) 'id': id,
+    });
+  }
+
+  Future<Map<String, dynamic>> olympiadRegister(String olympiadId) {
+    return post('/api/olympiad/register', body: {'olympiadId': olympiadId});
+  }
+
+  Future<Map<String, dynamic>> olympiadStartAck(String olympiadId) {
+    return post('/api/olympiad/start-ack', body: {'olympiadId': olympiadId});
+  }
+
+  Future<Map<String, dynamic>> olympiadSubmit({
+    required String olympiadId,
+    required List<dynamic> answers,
+    int? timeTakenSeconds,
+    bool backup = false,
+  }) {
+    return post(
+      backup ? '/api/olympiad/submit-backup' : '/api/olympiad/submit',
+      body: {
+        'olympiadId': olympiadId,
+        'answers': answers,
+        if (timeTakenSeconds != null) 'timeTakenSeconds': timeTakenSeconds,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> olympiadBundle(String bundleName) {
+    return get('/api/olympiads/bundle/$bundleName');
+  }
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {

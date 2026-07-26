@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/vl_colors.dart';
-import '../../models/app_tab.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/toast_overlay.dart';
 import '../community/community_tab.dart';

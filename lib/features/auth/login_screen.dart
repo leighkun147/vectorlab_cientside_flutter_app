@@ -28,7 +28,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // Hosted Login Widget / OAuth page on the Worker (to be deployed).
     // Falls back to documenting the deep-link path if the page 404s.
     final loginUri = Uri.parse(
-      '${ApiConfig.apiBaseUrl.replaceAll(RegExp(r'/$'), '')}/auth/telegram-login',
+      '${ApiConfig.apiBaseUrl.replaceAll(RegExp(r'/$'), '')}/auth/telegram-login'
+      '?redirect=${Uri.encodeComponent('vectorlab://auth-callback')}',
     );
 
     try {

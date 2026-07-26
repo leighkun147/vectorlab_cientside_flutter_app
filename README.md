@@ -41,4 +41,7 @@ With `ALLOW_DEMO_PACKS=true` (default), Study loads local demo questions when th
 - Account settings (name, grade, phone, school, region, delete) — live  
 - Offline session queue + bootstrap flush — live  
 - Exams Worker `get-bundle` + Community battle `get-challenge` (demo fallback) — live  
-- Live H2H/olympiad API + CF telegram-login + visual parity pass — next  
+- Telegram Login deep link (`vectorlab://auth-callback`) + CF `telegram-login` client — live  
+- Live H2H matchmake/start/answer (+ demo fallback) — live  
+- Live olympiad register → exam (no keys on device) → submit — live  
+- Deploy CF `auth_sessions` migration + `TELEGRAM_BOT_USERNAME` + visual parity polish — next  

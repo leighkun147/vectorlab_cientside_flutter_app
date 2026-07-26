@@ -192,10 +192,18 @@ class AppController extends ChangeNotifier {
       notificationsEnabled: p['notificationsEnabled'] == true,
       isFirstTime: p['isFirstTime'] == true || p['is_first_time'] == true,
       profileComplete: p['profileComplete'] == true,
-      creditsBalance: int.tryParse('${p['credits_balance'] ?? 0}') ?? 0,
+      creditsBalance: int.tryParse(
+            '${p['credits_balance'] ?? (p['credits'] is Map ? (p['credits'] as Map)['balance'] : 0) ?? 0}',
+          ) ??
+          0,
       tierLevel: (p['tier_level'] ?? 'free').toString(),
     );
     selectedGrade = userProfile.grade;
+  }
+
+  void applyProfileFromApi(Map<String, dynamic> profile) {
+    _applyProfileMap(profile);
+    notifyListeners();
   }
 
   Future<void> acceptAuthResponse(Map<String, dynamic> data) async {
