@@ -1,8 +1,8 @@
-name: Flutter Web Preview (Cloudflare Pages)
+name: Flutter Web Preview (workers.dev)
 
-# Vercel-like PR preview URLs for Flutter Web.
-# Requires repo secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-# One-time: create Pages project `vectorlab-flutter` (see docs/PREVIEW_CI.md)
+# Preview URLs on *.workers.dev (not *.pages.dev).
+# Reason: many networks (incl. some TR ISPs) DNS-poison pages.dev → localhost / sinkhole.
+# Requires: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 
 on:
   pull_request:
@@ -18,7 +18,7 @@ permissions:
   statuses: write
 
 concurrency:
-  group: pages-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: flutter-web-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -45,37 +45,31 @@ jobs:
             --dart-define=WORKER_URL=https://vectorlabs-orchestrator.vectorlabs-dev.workers.dev \
             --dart-define=ALLOW_DEMO_PACKS=true
 
-      - name: Deploy to Cloudflare Pages
+      - name: Deploy to Cloudflare Worker (static assets)
         id: deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy build/web --project-name=vectorlab-flutter --branch=${{ github.head_ref || github.ref_name }} --commit-dirty=true
+          command: deploy --name vectorlab-flutter-pr-${{ github.event.pull_request.number || 'main' }}
 
       - name: Comment preview URL on PR
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.deployment-url }}
-          ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+          WORKER_HINT: https://vectorlab-flutter-pr-${{ github.event.pull_request.number }}.vectorlabs-dev.workers.dev
         with:
           script: |
-            const preview = process.env.PREVIEW_URL || '';
-            const alias = process.env.ALIAS_URL || '';
-            if (!preview && !alias) {
-              core.warning('No Cloudflare deployment URL in action outputs');
-              return;
-            }
+            const preview = process.env.PREVIEW_URL || process.env.WORKER_HINT || '';
             const marker = '<!-- vectorlab-flutter-preview -->';
             const body = [
               marker,
-              '### Flutter Web preview (Cloudflare Pages)',
+              '### Flutter Web preview (`workers.dev`)',
               '',
-              preview ? `- **This deploy:** ${preview}` : '',
-              alias ? `- **Branch alias:** ${alias}` : '',
+              preview ? `- **Preview:** ${preview}` : '',
               '',
-              '_Auto-built from this PR. Expires with Cloudflare Pages retention._',
+              '_Served on `*.workers.dev` because `*.pages.dev` is DNS-blocked on some networks (resolves to localhost)._',
             ].filter(Boolean).join('\n');
 
             const { data: comments } = await github.rest.issues.listComments({
@@ -108,12 +102,14 @@ jobs:
           PREVIEW_URL: ${{ steps.deploy.outputs.deployment-url }}
         with:
           script: |
+            const url = process.env.PREVIEW_URL;
+            if (!url) return;
             await github.rest.repos.createCommitStatus({
               owner: context.repo.owner,
               repo: context.repo.repo,
               sha: context.payload.pull_request?.head?.sha || context.sha,
               state: 'success',
               context: 'Flutter Web Preview',
-              description: 'Cloudflare Pages deployment',
-              target_url: process.env.PREVIEW_URL,
+              description: 'workers.dev deployment',
+              target_url: url,
             });

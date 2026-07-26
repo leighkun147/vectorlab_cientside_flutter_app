@@ -1,53 +1,35 @@
-# Flutter Web PR previews (Cloudflare Pages)
+# Flutter Web PR previews (`workers.dev`)
 
-Vercel-like preview URLs on every PR — **Cloudflare Pages**, not Firebase Hosting  
-(same Cloudflare account family as `vectorlab-backend-cloudflare` / orchestrator).
+Vercel-like preview URLs on every PR.
 
-## Why Cloudflare (not Firebase)
+## Why `workers.dev` (not Firebase / not `pages.dev`)
 
-| | Cloudflare Pages | Firebase Hosting |
-|--|------------------|------------------|
-| Fits VectorLab stack | Yes (already on CF) | Extra vendor |
-| PR preview URLs | Yes (`*.pages.dev`) | Yes (preview channels) |
-| Secrets | `CLOUDFLARE_API_TOKEN` + account id | Firebase service account JSON |
+| Host | On this network |
+|------|-----------------|
+| `*.pages.dev` | **Broken** — DNS returns `::1` / sinkhole (ISP block) |
+| `*.workers.dev` | Works (same as the TMA API Worker) |
+| Firebase Hosting | Extra vendor; not needed |
 
-Workflow: [`.github/workflows/pr_preview.yml`](../.github/workflows/pr_preview.yml)
+Workflow: [`.github/workflows/pr_preview.yml`](../.github/workflows/pr_preview.yml)  
+Config: [`wrangler.jsonc`](../wrangler.jsonc) (Workers **static assets**, SPA fallback)
 
-## One-time setup
+## Secrets (already set)
 
-### 1. Create the Pages project
+| Secret | Value |
+|--------|--------|
+| `CLOUDFLARE_ACCOUNT_ID` | `29899dc4da253bfc186abf6008474ddd` |
+| `CLOUDFLARE_API_TOKEN` | Pages/Workers Edit token |
 
-```bash
-npx wrangler pages project create vectorlab-flutter --production-branch=main
-```
-
-Or in the dashboard: **Workers & Pages → Create → Pages → Direct Upload** named `vectorlab-flutter`.
-
-### 2. GitHub Actions secrets
-
-Repo → **Settings → Secrets and variables → Actions**:
-
-| Secret | Where to get it |
-|--------|-----------------|
-| `CLOUDFLARE_ACCOUNT_ID` | Dashboard URL `dash.cloudflare.com/<ACCOUNT_ID>/…` or Workers overview |
-| `CLOUDFLARE_API_TOKEN` | [Create token](https://dash.cloudflare.com/profile/api-tokens) → template **Edit Cloudflare Workers** (needs **Account → Cloudflare Pages → Edit**) |
-
-### 3. Default branch / PRs
-
-Previews run on PRs targeting `main` or `feat/tma-flutter-mirror`.  
-Production deploy runs on pushes to `main`.
-
-Open a PR after secrets are set; the bot comments with the preview URL.
-
-## Local preview (no CI)
+## Local deploy
 
 ```bash
 flutter pub get
 flutter build web --release --dart-define=ALLOW_DEMO_PACKS=true
-npx wrangler pages deploy build/web --project-name=vectorlab-flutter --branch=local-dev
+npx wrangler deploy --name vectorlab-flutter-web
 ```
 
-## Note on auth
+Open the printed `*.workers.dev` URL.
 
-Previews use the **same** live TMA Worker/Orchestrator URLs (read-only from this client).  
-We do not deploy or modify those Workers for Flutter. Demo packs remain enabled in CI builds.
+## Note
+
+This Worker only hosts the Flutter **static web build**. It does **not** modify `vectorlab-backend-cloudflare` or the orchestrator.
