@@ -1,0 +1,54 @@
+{
+  "questions": [
+    {
+      "id": "demo_bio_1",
+      "question": "Which organelle is primarily responsible for ATP production in eukaryotic cells?",
+      "options": ["Nucleus", "Mitochondrion", "Golgi apparatus", "Ribosome"],
+      "correct_answer_index": 1,
+      "explanation": "Mitochondria generate most of the cell's ATP through cellular respiration.",
+      "subject": "biology",
+      "chapter": "Cells",
+      "sub_chapter": "Cell organelles"
+    },
+    {
+      "id": "demo_bio_2",
+      "question": "DNA is composed of repeating units called:",
+      "options": ["Amino acids", "Fatty acids", "Nucleotides", "Monosaccharides"],
+      "correct_answer_index": 2,
+      "explanation": "Nucleotides (sugar + phosphate + base) are the monomers of DNA.",
+      "subject": "biology",
+      "chapter": "Genetics",
+      "sub_chapter": "DNA structure"
+    },
+    {
+      "id": "demo_math_1",
+      "question": "What is the derivative of x² with respect to x?",
+      "options": ["x", "2x", "x²", "2"],
+      "correct_answer_index": 1,
+      "explanation": "Power rule: d/dx[xⁿ] = n·xⁿ⁻¹, so d/dx[x²] = 2x.",
+      "subject": "mathematics",
+      "chapter": "Calculus",
+      "sub_chapter": "Differentiation"
+    },
+    {
+      "id": "demo_chem_1",
+      "question": "The atomic number of an element equals the number of:",
+      "options": ["Neutrons", "Protons", "Electrons + neutrons", "Nucleons only"],
+      "correct_answer_index": 1,
+      "explanation": "Atomic number Z is defined as the number of protons in the nucleus.",
+      "subject": "chemistry",
+      "chapter": "Atomic structure",
+      "sub_chapter": "Atoms"
+    },
+    {
+      "id": "demo_phys_1",
+      "question": "Newton's second law relates force to:",
+      "options": ["Mass × acceleration", "Mass × velocity", "Energy × time", "Momentum only"],
+      "correct_answer_index": 0,
+      "explanation": "F = ma (or more generally F = dp/dt).",
+      "subject": "physics",
+      "chapter": "Mechanics",
+      "sub_chapter": "Laws of motion"
+    }
+  ]
+}
