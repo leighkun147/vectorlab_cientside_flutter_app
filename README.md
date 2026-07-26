@@ -11,9 +11,11 @@ Same product surface:
 - **Exams** — practice / mock exam packs  
 - **Profile** — XP, streak, credits, settings  
 
-Auth differs from the TMA (no Telegram `initData`); API / Worker / CDN backends stay the same (Cloudflare).
+Auth differs from the TMA (no Telegram WebApp `initData` in Flutter).  
+**Backend is unchanged:** same Cloudflare Worker + Orchestrator the Mini App already uses — we do not fork or patch those Workers for Flutter.
 
-Mirror bible: [`docs/TMA_FLUTTER_MIRROR_SPEC.md`](docs/TMA_FLUTTER_MIRROR_SPEC.md)
+Mirror bible: [`docs/TMA_FLUTTER_MIRROR_SPEC.md`](docs/TMA_FLUTTER_MIRROR_SPEC.md)  
+PR web previews: [`docs/PREVIEW_CI.md`](docs/PREVIEW_CI.md) (Cloudflare Pages)
 
 ## Run
 
@@ -41,7 +43,7 @@ With `ALLOW_DEMO_PACKS=true` (default), Study loads local demo questions when th
 - Account settings (name, grade, phone, school, region, delete) — live  
 - Offline session queue + bootstrap flush — live  
 - Exams Worker `get-bundle` + Community battle `get-challenge` (demo fallback) — live  
-- Telegram Login deep link (`vectorlab://auth-callback`) + CF `telegram-login` client — live  
-- Live H2H matchmake/start/answer (+ demo fallback) — live  
-- Live olympiad register → exam (no keys on device) → submit — live  
-- Deploy CF `auth_sessions` migration + `TELEGRAM_BOT_USERNAME` + visual parity polish — next  
+- Live H2H matchmake/start/answer (+ demo fallback) — live (same `/api/h2h/*` as TMA)  
+- Live olympiad register → exam (no keys on device) → submit — live (same olympiad APIs as TMA)  
+- Flutter-only Worker auth (`telegram-login` / `auth_sessions`) — **out of scope** (backends stay TMA-as-is)  
+- Visual parity pass vs TMA — next  

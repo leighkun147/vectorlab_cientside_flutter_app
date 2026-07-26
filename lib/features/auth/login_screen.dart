@@ -1,65 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/api_config.dart';
 import '../../core/theme/vl_colors.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 
-/// Telegram Login entry — Custom Tab / Login Widget host on CF.
-class LoginScreen extends ConsumerStatefulWidget {
+/// Login gate — same CF API as TMA once a JWT exists.
+/// Native Telegram Login Widget needs Worker changes; those are out of scope.
+class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
   @override
-  ConsumerState<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends ConsumerState<LoginScreen> {
-  bool _launching = false;
-  String? _error;
-
-  Future<void> _loginWithTelegram() async {
-    setState(() {
-      _launching = true;
-      _error = null;
-    });
-
-    // Hosted Login Widget / OAuth page on the Worker (to be deployed).
-    // Falls back to documenting the deep-link path if the page 404s.
-    final loginUri = Uri.parse(
-      '${ApiConfig.apiBaseUrl.replaceAll(RegExp(r'/$'), '')}/auth/telegram-login'
-      '?redirect=${Uri.encodeComponent('vectorlab://auth-callback')}',
-    );
-
-    try {
-      final ok = await launchUrl(
-        loginUri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!ok) {
-        setState(() {
-          _error =
-              'Could not open Telegram login. Install Telegram or try again.';
-        });
-      } else {
-        ref.read(appControllerProvider).showToast(
-              'Complete login in Telegram, then return here',
-              type: ToastType.info,
-            );
-      }
-    } catch (_) {
-      setState(() {
-        _error =
-            'Telegram login failed to launch. Install Telegram or use the web fallback.';
-      });
-    } finally {
-      if (mounted) setState(() => _launching = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(appControllerProvider);
 
     return Scaffold(
@@ -83,7 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Gamified exam prep for Ethiopian students.\nSign in with Telegram to sync XP, credits, and battles.',
+                'Gamified exam prep for Ethiopian students.\nSame backend as the Telegram Mini App.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -114,24 +67,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              if (_error != null) ...[
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: VlColors.accentOrange,
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
               FilledButton(
-                onPressed: _launching ? null : _loginWithTelegram,
+                onPressed: () {
+                  ref.read(appControllerProvider).showToast(
+                        'Sign in via the VectorLab Mini App in Telegram. This client uses that same API — native Login Widget is not on the live Worker. Use demo packs to explore.',
+                        type: ToastType.info,
+                      );
+                },
                 style: FilledButton.styleFrom(
                   backgroundColor: VlColors.accentBlue,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor:
-                      VlColors.accentBlue.withValues(alpha: 0.4),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -141,16 +86,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                child: _launching
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Login with Telegram'),
+                child: const Text('Login with Telegram'),
               ),
               if (ApiConfig.allowDemoPacks) ...[
                 const SizedBox(height: 12),
@@ -169,7 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ],
               const SizedBox(height: 24),
               const Text(
-                'One account across Mini App + Android.\nLogging in here signs out other devices.',
+                'One account with the Mini App.\nWe call the same Cloudflare API — we do not fork the backend.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: VlColors.hint, height: 1.4),
               ),

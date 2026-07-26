@@ -99,21 +99,21 @@ See also root `TELEGRAM_AUTH_OPTIONS.md` (historical options; backend stays TMA-
 | `BottomNav.jsx` 5 tabs glass | `vl_bottom_nav.dart` | Done |
 | Hide nav on quiz/exam | `hideBottomNav` | Done |
 | Toast | `toast_overlay.dart` | Done |
-| Login gate (Flutter-only) | `features/auth/login_screen.dart` | Done (UI + launch) |
+| Login gate (Flutter-only) | `features/auth/login_screen.dart` | Done (demo + JWT store; no Flutter-only Worker auth) |
 | Secure session store | `data/session_storage.dart` | Done |
-| API client + 401 kick | `data/api_client.dart` | Done (client) |
-| CF `auth_sessions` + `/api/auth/telegram-login` | Worker | Done (migrate + deploy; set `TELEGRAM_BOT_USERNAME`) |
-| Hosted Login Widget page | `GET /auth/telegram-login` | Done |
+| API client + 401 handling | `data/api_client.dart` | Done (same TMA API base) |
+| CF Worker / Orchestrator changes | — | **Forbidden** — use TMA backends as-is |
 | Onboarding overlay | `features/onboarding/onboarding_flow.dart` | Done (ET phone 09+8) |
 | Account settings | `features/profile/account_settings_view.dart` | Done |
 | Offline session queue | `data/session_pending_queue.dart` | Done |
 | Exams `get-bundle` | `question_pack_service.loadExamBundle` | Done (Worker + demo) |
 | Challenge lobby → battle pack | Community `_enterArena` | Done (Worker + demo) |
-| Live H2H | `head_to_head_hub.dart` | Done (API + demo fallback) |
-| Live olympiad exam (no keys) | `olympiad_exam_view.dart` | Done |
+| Live H2H | `head_to_head_hub.dart` | Done (existing `/api/h2h/*` + demo) |
+| Live olympiad exam (no keys) | `olympiad_exam_view.dart` | Done (existing olympiad APIs) |
 | Olympiad crash resume | — | Pending |
 | Deep link `match_` / `challengeId_` | — | Pending |
-| Visual parity pass vs TMA | — | In progress |
+| Visual parity pass vs TMA | shell / web title / nav glass | In progress |
+| PR web preview CI | `.github/workflows/pr_preview.yml` | Done (Cloudflare Pages) |
 
 **Tabs:** Study · Community · Rankings · Exams · Profile
 
@@ -229,10 +229,10 @@ From TMA `writePolicy.js`:
 6. ~~Rankings podium + cache + sticky self~~  
 7. ~~Onboarding overlay (grade/gender/phone 09+8)~~  
 8. ~~Account settings deep form~~  
-9. ~~CF `auth_sessions` + `POST /api/auth/telegram-login` + hosted Login Widget~~ (deploy + `TELEGRAM_BOT_USERNAME`)  
-10. ~~Live H2H matchmake/start/answer~~ + ~~olympiad exam without keys~~  
-11. Visual parity pass side-by-side with TMA  
-12. Olympiad crash resume + deep links `match_` / `challengeId_`  
+9. ~~Live H2H / olympiad against existing TMA APIs~~  
+10. Visual parity pass side-by-side with TMA  
+11. Olympiad crash resume + deep links `match_` / `challengeId_`  
+12. ~~Do not ship Flutter-only Worker auth~~ (backends stay TMA-as-is)  
 
 ---
 

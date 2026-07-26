@@ -1,0 +1,24 @@
+---
+description: Flutter uses TMA backends as-is — never modify CF Workers for this client
+alwaysApply: true
+---
+
+# Backend = TMA backends only (unchanged)
+
+The Flutter app (`vectorlab_cientside_flutter_app`) mirrors **vectorlab-tma**.
+
+## Use (read / call only)
+
+- `vectorlab-backend-cloudflare` Worker — same routes the TMA already calls
+- `vectorlabs-orchestrator` — same pack/bundle/challenge/h2h endpoints
+- Same `VITE_API_URL` / Worker URLs the TMA uses in production
+
+## Do not
+
+- Edit, migrate, or deploy `vectorlab-backend-cloudflare` or `vectorlabs-orchestrator` for Flutter features
+- Add Flutter-only auth routes (`/api/auth/telegram-login`, `auth_sessions`, hosted Login Widget pages on the Worker)
+- Point Flutter at Hetzner / duckdns
+
+## Auth reality
+
+TMA auth is `POST /api/auth/telegram` with WebApp `initData`. Flutter has no `initData`. Without Worker changes, use demo mode / local JWT storage when a token exists; do not invent a parallel auth backend.
