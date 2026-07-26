@@ -1,9 +1,4 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-
-import '../core/config/api_config.dart';
+import 'ui_config_service.dart';
 
 class ExamBundleInfo {
   const ExamBundleInfo({
@@ -58,132 +53,38 @@ class ExamCategory {
   }
 }
 
-/// Mirrors TMA `uiConfigService.loadVersionedConfig` for `exams_catalog`.
+/// Mirrors TMA `useExamCatalog` — versioned `exams_catalog` via Worker/R2.
 class ExamsCatalogRepository {
-  ExamsCatalogRepository({http.Client? client})
-      : _client = client ?? http.Client();
+  ExamsCatalogRepository({UiConfigService? uiConfig})
+      : _ui = uiConfig ?? uiConfigService;
 
-  final http.Client _client;
+  final UiConfigService _ui;
   List<ExamCategory>? _memory;
-
-  static const _versionKey = 'exams_catalog_version';
-  static const _cacheKey = 'exams_catalog_cache';
+  int? version;
 
   Future<List<ExamCategory>> load({bool forceRefresh = false}) async {
     if (!forceRefresh && _memory != null && _memory!.isNotEmpty) {
       return _memory!;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    final localVer = _parseVersion(prefs.getString(_versionKey));
-    Map<String, dynamic>? localPayload;
-    try {
-      final raw = prefs.getString(_cacheKey);
-      if (raw != null) {
-        localPayload = jsonDecode(raw) as Map<String, dynamic>;
-      }
-    } catch (_) {}
-
-    try {
-      final versions = await _fetchUiVersions();
-      final serverVer = _parseVersion('${versions['exams_catalog_version']}');
-      if (serverVer <= 0) {
-        throw StateError('Server did not return exams_catalog_version');
-      }
-
-      if (!forceRefresh &&
-          localVer == serverVer &&
-          _isUsable(localPayload)) {
-        _memory = _parse(localPayload!);
-        return _memory!;
-      }
-
-      final payload = await _fetchConfigPayload(serverVer);
-      if (!_isUsable(payload)) {
-        throw StateError('Fetched exams_catalog payload is empty');
-      }
-      await prefs.setString(_versionKey, '$serverVer');
-      await prefs.setString(_cacheKey, jsonEncode(payload));
-      _memory = _parse(payload);
-      return _memory!;
-    } catch (_) {
-      if (_isUsable(localPayload)) {
-        _memory = _parse(localPayload!);
-        return _memory!;
-      }
-      rethrow;
-    }
-  }
-
-  Future<Map<String, dynamic>> _fetchUiVersions() async {
-    final uri = Uri.parse(
-      '${ApiConfig.apiBaseUrl.replaceAll(RegExp(r'/$'), '')}/api/ui-version',
+    final result = await _ui.loadVersionedConfig(
+      cacheKey: UiConfigService.cacheKeyExamsCatalog,
+      r2Prefix: 'exams-catalog',
+      forceRefresh: forceRefresh,
     );
-    final res = await _client.get(uri);
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw StateError('UI version handshake failed (${res.statusCode})');
-    }
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    _memory = _parse(result.payload);
+    version = result.version;
+    return _memory!;
   }
 
-  Future<Map<String, dynamic>> _fetchConfigPayload(int serverVer) async {
-    final base = ApiConfig.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
-    // Prefer Worker proxy (same as TMA) — CDN custom domain often fails.
-    final proxy = Uri.parse(
-      '$base/api/ui-config/exams_catalog?v=$serverVer',
-    );
-    try {
-      final res = await _client.get(proxy);
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final body = jsonDecode(res.body) as Map<String, dynamic>;
-        final payload = body['payload'];
-        if (payload is Map<String, dynamic>) return payload;
-        if (payload is Map) return Map<String, dynamic>.from(payload);
-        // Worker empty miss returns `{ items: [] }` without payload — do not
-        // silently fall through to a dead CDN.
-        throw StateError(
-          'Worker ui-config/exams_catalog missing payload '
-          '(source=${body['source'] ?? 'unknown'})',
-        );
-      }
-      throw StateError(
-        'Worker ui-config/exams_catalog failed (${res.statusCode})',
-      );
-    } catch (e) {
-      if (e is StateError) rethrow;
-      // Network error on proxy — try CDN once, then fail clearly.
-    }
+  void invalidateMemory() => _memory = null;
 
-    final cdn = Uri.parse(
-      '${ApiConfig.uiConfigCdnUrl.replaceAll(RegExp(r'/$'), '')}/exams-catalog-v$serverVer.json',
-    );
-    try {
-      final res = await _client.get(cdn);
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        throw StateError('CDN exams catalog failed (${res.statusCode})');
-      }
-      final decoded = jsonDecode(res.body);
-      if (decoded is Map<String, dynamic>) return decoded;
-      if (decoded is Map) return Map<String, dynamic>.from(decoded);
-      throw StateError('CDN exams catalog returned invalid JSON');
-    } catch (e) {
-      throw StateError(
-        'Could not load exams_catalog from Worker or CDN: $e',
-      );
-    }
-  }
-
-  bool _isUsable(Map<String, dynamic>? payload) {
-    if (payload == null) return false;
-    final cats = payload['categories'];
-    return cats is List && cats.isNotEmpty;
-  }
-
-  int _parseVersion(String? value) {
-    if (value == null || value.isEmpty) return 0;
-    final legacy = RegExp(r'^v(\d+)$', caseSensitive: false).firstMatch(value);
-    if (legacy != null) return int.tryParse(legacy.group(1)!) ?? 0;
-    return int.tryParse(value.trim()) ?? 0;
+  /// Drop memory + SharedPreferences so the next load re-handshakes.
+  Future<void> clearLocalCache() async {
+    _memory = null;
+    version = null;
+    await _ui.clearLocalCache(UiConfigService.cacheKeyExamsCatalog);
+    _ui.invalidateHandshake();
   }
 
   List<ExamCategory> _parse(Map<String, dynamic> data) {
@@ -194,15 +95,5 @@ class ExamsCatalogRepository {
         .map((e) => ExamCategory.fromJson(Map<String, dynamic>.from(e)))
         .where((c) => c.key.isNotEmpty)
         .toList();
-  }
-
-  void invalidateMemory() => _memory = null;
-
-  /// Drop memory + SharedPreferences so the next load re-downloads.
-  Future<void> clearLocalCache() async {
-    _memory = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_versionKey);
-    await prefs.remove(_cacheKey);
   }
 }

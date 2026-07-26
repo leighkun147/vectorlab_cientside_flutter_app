@@ -1,19 +1,41 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
-
 import '../models/study_models.dart';
+import 'ui_config_service.dart';
 
-/// Local chapters bootstrap (same payload shape as TMA `chapters.json`).
-/// Later: load versioned config from CDN / VPS like `useChapters`.
+/// Mirrors TMA `useChapters` — versioned `chapters` via Worker/R2, no asset shell.
 class ChaptersRepository {
-  Map<String, dynamic>? _raw;
+  ChaptersRepository({UiConfigService? uiConfig})
+      : _ui = uiConfig ?? uiConfigService;
 
-  Future<void> load() async {
-    if (_raw != null) return;
-    final jsonStr = await rootBundle.loadString('assets/data/chapters.json');
-    _raw = jsonDecode(jsonStr) as Map<String, dynamic>;
+  final UiConfigService _ui;
+  Map<String, dynamic>? _raw;
+  int? version;
+
+  Future<void> load({bool forceRefresh = false}) async {
+    if (!forceRefresh && _raw != null && _ui.isUsablePayload(
+          UiConfigService.cacheKeyChapters,
+          _raw,
+        )) {
+      return;
+    }
+
+    final result = await _ui.loadVersionedConfig(
+      cacheKey: UiConfigService.cacheKeyChapters,
+      r2Prefix: 'chapters',
+      forceRefresh: forceRefresh,
+    );
+    _raw = result.payload;
+    version = result.version;
   }
+
+  /// Drop in-memory + SharedPreferences so the next load re-handshakes.
+  Future<void> clearLocalCache() async {
+    _raw = null;
+    version = null;
+    await _ui.clearLocalCache(UiConfigService.cacheKeyChapters);
+    _ui.invalidateHandshake();
+  }
+
+  void invalidateMemory() => _raw = null;
 
   List<int> grades() {
     final data = _raw;
@@ -38,7 +60,9 @@ class ChaptersRepository {
       final key = entry.key;
       if (!key.endsWith(suffix)) continue;
       final subjectKey = key.substring(0, key.length - suffix.length);
-      final units = entry.value as Map<String, dynamic>? ?? {};
+      final units = entry.value is Map
+          ? Map<String, dynamic>.from(entry.value as Map)
+          : <String, dynamic>{};
       final chapterCount = units.length;
       final subchapterCount = units.values.fold<int>(0, (sum, value) {
         if (value is List) return sum + value.length;
@@ -61,8 +85,9 @@ class ChaptersRepository {
     final data = _raw;
     if (data == null) return const [];
     final fullKey = '${subjectKey}_${grade.toString().padLeft(2, '0')}';
-    final units = data[fullKey] as Map<String, dynamic>?;
-    if (units == null) return const [];
+    final rawUnits = data[fullKey];
+    if (rawUnits is! Map) return const [];
+    final units = Map<String, dynamic>.from(rawUnits);
 
     return units.entries.map((e) {
       final topics = (e.value as List<dynamic>? ?? const [])

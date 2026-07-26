@@ -8,6 +8,7 @@ import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/credit_usage_bar.dart';
 import 'account_settings_view.dart';
+import 'saved_mistakes_library.dart';
 
 const _supportBotUrl = 'https://t.me/Vectorlabs_admin_bot';
 
@@ -145,7 +146,7 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
         profile.name.isEmpty ? 'VectorLab Student' : profile.name;
 
     if (app.profileLibraryFocus) {
-      return _MistakesLibrary(
+      return SavedMistakesLibrary(
         onBack: () =>
             ref.read(appControllerProvider).setProfileLibraryFocus(false),
       );
@@ -633,137 +634,6 @@ class _ActionRow extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MistakesLibrary extends ConsumerWidget {
-  const _MistakesLibrary({required this.onBack});
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final app = ref.watch(appControllerProvider);
-    final vault = app.vault;
-    final saved = app.savedQuestions;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      children: [
-        GestureDetector(
-          onTap: onBack,
-          child: const Row(
-            children: [
-              Icon(Icons.arrow_back, size: 16, color: VlColors.accentGreen),
-              SizedBox(width: 8),
-              Text(
-                'Back to Profile',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: VlColors.accentGreen,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Saved & Mistakes',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: VlColors.text,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '${saved.length} saved · ${vault.length} mistakes',
-          style: const TextStyle(fontSize: 12, color: VlColors.hint),
-        ),
-        const SizedBox(height: 16),
-        if (vault.isEmpty && saved.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Text(
-              'Nothing saved yet. Wrong Study answers land in Mistakes.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: VlColors.hint, fontSize: 13),
-            ),
-          )
-        else ...[
-          if (vault.isNotEmpty) ...[
-            const Text(
-              'Mistakes',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: VlColors.text,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final q in vault.reversed)
-              _QuestionTile(topic: q.topic, text: q.question),
-          ],
-          if (saved.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            const Text(
-              'Saved',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: VlColors.text,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final q in saved.reversed)
-              _QuestionTile(topic: q.topic, text: q.question),
-          ],
-        ],
-      ],
-    );
-  }
-}
-
-class _QuestionTile extends StatelessWidget {
-  const _QuestionTile({required this.topic, required this.text});
-  final String topic;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (topic.isNotEmpty)
-            Text(
-              topic,
-              style: const TextStyle(
-                fontSize: 11,
-                color: VlColors.hint,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          if (topic.isNotEmpty) const SizedBox(height: 6),
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: VlColors.text,
-              height: 1.35,
-            ),
-          ),
-        ],
       ),
     );
   }

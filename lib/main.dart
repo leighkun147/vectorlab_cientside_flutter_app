@@ -75,33 +75,51 @@ class _VectorLabAppState extends ConsumerState<VectorLabApp> {
     }
     final app = ref.read(appControllerProvider);
     try {
+      final uname = uri.queryParameters['username']?.trim();
+      final tgDisplayName = () {
+        final fromName = uri.queryParameters['name']?.trim() ?? '';
+        if (fromName.isNotEmpty) return fromName;
+        final first = uri.queryParameters['first_name']?.trim() ?? '';
+        final last = uri.queryParameters['last_name']?.trim() ?? '';
+        return '$first $last'.trim();
+      }();
+
       // ignore: avoid_print
-      print('[VL] accepting token len=${token.length} uid=${uri.queryParameters['uid']}');
+      print(
+        '[VL] accepting token len=${token.length} uid=${uri.queryParameters['uid']} '
+        'username=$uname name=$tgDisplayName',
+      );
       await app.acceptAuthResponse({
         'token': token,
         'session_id': uri.queryParameters['session_id'],
         'uid': uri.queryParameters['uid'],
-        'username': uri.queryParameters['username'],
+        'username': uname,
+        'name': tgDisplayName,
       });
-      final uname = uri.queryParameters['username'];
-      if (uname != null && uname.isNotEmpty) {
-        app.setUserProfile(
-          (p) => p.copyWith(telegramUsername: uname),
-        );
-      }
+
+      // Deep-link carries Telegram identity immediately (before profile GET).
+      app.applyTelegramIdentity(
+        username: uname,
+        displayName: tgDisplayName,
+      );
+
       try {
         final data = await ref.read(apiClientProvider).fetchProfile();
         final profile = data['profile'];
         if (profile is Map) {
           app.applyProfileFromApi(Map<String, dynamic>.from(profile));
-          // Re-evaluate with full server profile (deep-link has no isNewUser/profile).
+          // Keep Telegram display name if server still has placeholder "Student".
+          app.applyTelegramIdentity(
+            username: uname,
+            displayName: tgDisplayName,
+          );
           final needs = await app.evaluateNeedsOnboardingPublic(
             isNewUser: false,
           );
           if (needs) {
             app.startOnboarding();
           } else {
-            app.finishOnboarding();
+            await app.finishOnboarding();
           }
         }
       } catch (e) {
@@ -109,7 +127,7 @@ class _VectorLabAppState extends ConsumerState<VectorLabApp> {
         print('[VL] profile after login: $e');
       }
       // ignore: avoid_print
-      print('[VL] signed in canEnter=${app.canEnterApp}');
+      print('[VL] signed in canEnter=${app.canEnterApp} name=${app.userProfile.name}');
       app.showToast('Signed in with Telegram');
     } catch (e, st) {
       // ignore: avoid_print

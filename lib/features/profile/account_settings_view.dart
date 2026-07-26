@@ -6,6 +6,7 @@ import '../../core/phone.dart';
 import '../../core/theme/vl_colors.dart';
 import '../../data/api_client.dart';
 import '../../models/study_models.dart';
+import '../../models/user_profile.dart';
 import '../../state/app_controller.dart';
 
 /// Mirrors TMA `AccountSettingsView.jsx`.
@@ -30,6 +31,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
   bool _updatingGrade = false;
   bool _deleteOpen = false;
   bool _deleting = false;
+  late final TextEditingController _deleteConfirm;
 
   @override
   void initState() {
@@ -38,6 +40,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
     _name = TextEditingController(text: p.name);
     _phone = TextEditingController(text: EthiopianPhone.localPart(p.phoneNumber));
     _school = TextEditingController(text: p.school ?? '');
+    _deleteConfirm = TextEditingController();
     _gender = p.gender;
     _region = p.region;
   }
@@ -47,7 +50,18 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
     _name.dispose();
     _phone.dispose();
     _school.dispose();
+    _deleteConfirm.dispose();
     super.dispose();
+  }
+
+  /// Firebase-style confirm token: Telegram username if set, else display name.
+  String _deleteConfirmToken(UserProfile profile) {
+    final uname = profile.telegramUsername?.trim();
+    if (uname != null && uname.isNotEmpty) return uname;
+    final name = profile.name.trim();
+    if (name.isNotEmpty) return name;
+    if (profile.telegramId != null) return '${profile.telegramId}';
+    return 'DELETE';
   }
 
   void _onPhoneChanged(String raw) {
@@ -185,6 +199,14 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
 
   Future<void> _deleteAccount() async {
     final app = ref.read(appControllerProvider);
+    final token = _deleteConfirmToken(app.userProfile);
+    if (_deleteConfirm.text.trim() != token) {
+      app.showToast(
+        'Type your username exactly to confirm',
+        type: ToastType.error,
+      );
+      return;
+    }
     setState(() => _deleting = true);
     if (app.isAuthenticated) {
       try {
@@ -194,7 +216,6 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
         if (mounted) {
           setState(() {
             _deleting = false;
-            _deleteOpen = false;
           });
         }
         return;
@@ -206,6 +227,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
       setState(() {
         _deleting = false;
         _deleteOpen = false;
+        _deleteConfirm.clear();
       });
     }
   }
@@ -554,86 +576,283 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
         ),
         const SizedBox(height: 8),
         _Card(
-          borderColor: VlColors.accentRed.withValues(alpha: 0.25),
+          borderColor: VlColors.accentRed.withValues(alpha: 0.35),
+          backgroundColor: VlColors.accentRed.withValues(alpha: 0.06),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 16, color: VlColors.accentRed),
-                  SizedBox(width: 8),
-                  Text(
-                    'Danger zone',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: VlColors.accentRed,
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: VlColors.accentRed.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: VlColors.accentRed.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.warning_amber_rounded,
+                        size: 16, color: VlColors.accentRed),
+                    SizedBox(width: 8),
+                    Text(
+                      'Danger zone',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: VlColors.accentRed,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              // Sign out — neutral session action with clear iconography
+              Material(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: () {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      ref.read(appControllerProvider).signOut();
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: VlColors.accentBlue.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.logout_rounded,
+                            size: 18,
+                            color: VlColors.accentBlue,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ref.watch(appControllerProvider).demoMode
+                                    ? 'Exit demo'
+                                    : 'Sign out',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: VlColors.text,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                ref.watch(appControllerProvider).demoMode
+                                    ? 'Leave demo mode on this device'
+                                    : 'End your session on this device',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: VlColors.hint,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: VlColors.hint.withValues(alpha: 0.7),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Permanently delete your VectorLab account and local data on this device.',
-                style: TextStyle(fontSize: 12, color: VlColors.hint),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    ref.read(appControllerProvider).signOut();
-                  });
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.08),
-                  foregroundColor: VlColors.text,
-                ),
-                child: Text(
-                  ref.watch(appControllerProvider).demoMode
-                      ? 'Exit demo'
-                      : 'Sign out',
                 ),
               ),
               const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                height: 1,
+                color: VlColors.accentRed.withValues(alpha: 0.18),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Delete account',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: VlColors.accentRed,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Permanently delete your VectorLab account, quiz history, XP, and local data on this device. This cannot be undone.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: VlColors.hint,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 14),
               if (!_deleteOpen)
-                OutlinedButton(
-                  onPressed: () => setState(() => _deleteOpen = true),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: VlColors.accentRed,
-                    side: const BorderSide(color: VlColors.accentRed),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      _deleteConfirm.clear();
+                      setState(() => _deleteOpen = true);
+                    },
+                    icon: const Icon(Icons.delete_forever_rounded, size: 18),
+                    label: const Text('Delete account'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: VlColors.accentRed,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                  child: const Text('Delete account'),
                 )
               else ...[
-                const Text(
-                  'This cannot be undone. Type confirm below.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: VlColors.accentRed,
+                Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: VlColors.text,
+                      height: 1.45,
+                    ),
+                    children: [
+                      const TextSpan(
+                        text: 'To confirm, type ',
+                      ),
+                      TextSpan(
+                        text: _deleteConfirmToken(profile),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: VlColors.accentRed,
+                        ),
+                      ),
+                      const TextSpan(text: ' below.'),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 10),
+                TextField(
+                  controller: _deleteConfirm,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: VlColors.text,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: _deleteConfirmToken(profile),
+                    hintStyle: TextStyle(
+                      color: VlColors.accentRed.withValues(alpha: 0.35),
+                    ),
+                    filled: true,
+                    fillColor: VlColors.accentRed.withValues(alpha: 0.08),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: VlColors.accentRed.withValues(alpha: 0.40),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: VlColors.accentRed.withValues(alpha: 0.40),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: VlColors.accentRed,
+                        width: 1.5,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
                         onPressed: _deleting
                             ? null
-                            : () => setState(() => _deleteOpen = false),
+                            : () => setState(() {
+                                  _deleteOpen = false;
+                                  _deleteConfirm.clear();
+                                }),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: VlColors.text,
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.15),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                         child: const Text('Cancel'),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton(
-                        onPressed: _deleting ? null : _deleteAccount,
+                        onPressed: _deleting ||
+                                _deleteConfirm.text.trim() !=
+                                    _deleteConfirmToken(profile)
+                            ? null
+                            : _deleteAccount,
                         style: FilledButton.styleFrom(
                           backgroundColor: VlColors.accentRed,
+                          disabledBackgroundColor:
+                              VlColors.accentRed.withValues(alpha: 0.35),
                           foregroundColor: Colors.white,
+                          disabledForegroundColor:
+                              Colors.white.withValues(alpha: 0.55),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                        child: Text(_deleting ? 'Deleting…' : 'Delete forever'),
+                        child: Text(
+                          _deleting ? 'Deleting…' : 'Delete forever',
+                        ),
                       ),
                     ),
                   ],
@@ -648,10 +867,15 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child, this.borderColor});
+  const _Card({
+    required this.child,
+    this.borderColor,
+    this.backgroundColor,
+  });
 
   final Widget child;
   final Color? borderColor;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -660,7 +884,7 @@ class _Card extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: VlColors.card,
+        color: backgroundColor ?? VlColors.card,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: borderColor ?? Colors.white.withValues(alpha: 0.08),

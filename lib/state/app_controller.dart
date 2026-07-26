@@ -153,21 +153,43 @@ class AppController extends ChangeNotifier {
         } catch (e) {
           debugPrint('[VL] profile refresh: $e');
         }
+      } else {
+        // Persist demo across cold starts (not across uninstall).
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.getString('vl_demo_mode') == '1') {
+          demoMode = true;
+          onboardingVisible = false;
+          userProfile = userProfile.copyWith(
+            name: 'Demo Student',
+            profileComplete: true,
+            isFirstTime: false,
+          );
+        }
       }
 
-      await _chapters.load();
-      final grades = _chapters.grades();
-      if (grades.isNotEmpty && !grades.contains(selectedGrade)) {
-        selectedGrade = grades.contains(12) ? 12 : grades.last;
+      try {
+        await _chapters.load();
+        final grades = _chapters.grades();
+        if (grades.isNotEmpty && !grades.contains(selectedGrade)) {
+          selectedGrade = grades.contains(12) ? 12 : grades.last;
+        }
+        chaptersReady = true;
+        chaptersError = null;
+        debugPrint(
+          '[VL] chapters ready v=${_chapters.version} '
+          'grades=$grades subjects@$selectedGrade=${_chapters.subjectsForGrade(selectedGrade).length}',
+        );
+      } catch (e) {
+        chaptersError = e.toString();
+        chaptersReady = false;
+        debugPrint('[VL] chapters load failed: $e');
       }
-      chaptersReady = true;
-      chaptersError = null;
       if (isAuthenticated) {
         await _flushPendingSessions();
       }
     } catch (e) {
-      chaptersError = e.toString();
-      chaptersReady = false;
+      debugPrint('[VL] bootstrap failed: $e');
+      chaptersError ??= e.toString();
     }
     bootstrapped = true;
     notifyListeners();
@@ -178,7 +200,7 @@ class AppController extends ChangeNotifier {
     chaptersReady = false;
     notifyListeners();
     try {
-      await _chapters.load();
+      await _chapters.load(forceRefresh: true);
       final grades = _chapters.grades();
       if (grades.isNotEmpty && !grades.contains(selectedGrade)) {
         selectedGrade = grades.contains(12) ? 12 : grades.last;
@@ -243,6 +265,39 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Apply Telegram OAuth identity (username handle + display name).
+  /// Mirrors TMA: `@username` is the handle; `name` is Telegram first(+last).
+  void applyTelegramIdentity({
+    String? username,
+    String? displayName,
+  }) {
+    final handle = username?.trim();
+    final tgName = displayName?.trim();
+    var next = userProfile;
+    if (handle != null && handle.isNotEmpty) {
+      next = next.copyWith(telegramUsername: handle);
+    }
+    if (tgName != null &&
+        tgName.isNotEmpty &&
+        _isPlaceholderDisplayName(next.name)) {
+      next = next.copyWith(name: tgName);
+    } else if (_isPlaceholderDisplayName(next.name) &&
+        handle != null &&
+        handle.isNotEmpty) {
+      // Last resort before Worker passes `name` in the deep link.
+      next = next.copyWith(name: handle);
+    }
+    if (next != userProfile) {
+      userProfile = next;
+      notifyListeners();
+    }
+  }
+
+  static bool _isPlaceholderDisplayName(String? name) {
+    final s = (name ?? '').trim();
+    return s.isEmpty || s.toLowerCase() == 'student';
+  }
+
   Future<void> acceptAuthResponse(Map<String, dynamic> data) async {
     final token = data['token']?.toString();
     if (token == null || token.isEmpty) {
@@ -260,6 +315,8 @@ class AppController extends ChangeNotifier {
       sessionId: sid,
     );
     await _applyAuth(token: token, uid: uid, sessionId: sid);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('vl_demo_mode');
     if (profile is Map) {
       _applyProfileMap(Map<String, dynamic>.from(profile));
       onboardingVisible = await _evaluateNeedsOnboarding(
@@ -268,6 +325,9 @@ class AppController extends ChangeNotifier {
     } else {
       // Deep-link token-only callback — wait for /api/user/profile before gating.
       onboardingVisible = false;
+      final uname = data['username']?.toString();
+      final name = data['name']?.toString();
+      applyTelegramIdentity(username: uname, displayName: name);
     }
     demoMode = false;
     telegramLoginPending = false;
@@ -342,7 +402,7 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void enterDemoMode() {
+  Future<void> enterDemoMode() async {
     // Called after a short UI delay from the login button so we are past the
     // gesture frame (sync notify mid-tap blanked Skia/CanvasKit on some GPUs).
     demoMode = true;
@@ -357,11 +417,15 @@ class AppController extends ChangeNotifier {
       profileComplete: true,
       isFirstTime: false,
     );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('vl_demo_mode', '1');
     notifyListeners();
   }
 
   Future<void> signOut() async {
     await _sessionStorage.clear();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('vl_demo_mode');
     authToken = null;
     userUid = null;
     activeSessionId = null;
@@ -451,9 +515,14 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void finishOnboarding() {
+  Future<void> finishOnboarding() async {
     onboardingVisible = false;
-    unawaited(markOnboardedLocally());
+    await markOnboardedLocally();
+    // Keep local profile out of the first-time gate even if a later refresh lags.
+    userProfile = userProfile.copyWith(
+      isFirstTime: false,
+      profileComplete: true,
+    );
     notifyListeners();
   }
 
@@ -882,6 +951,33 @@ class AppController extends ChangeNotifier {
     vault = vault.where((q) => q.id != id).toList();
     notifyListeners();
   }
+
+  void clearVault() {
+    vault = [];
+    notifyListeners();
+  }
+
+  void addSavedQuestion(VlQuestion question) {
+    if (savedQuestions.any((q) => q.id == question.id)) return;
+    savedQuestions = [...savedQuestions, question];
+    if (savedQuestions.length > 50) {
+      savedQuestions = savedQuestions.sublist(savedQuestions.length - 50);
+    }
+    notifyListeners();
+  }
+
+  void removeSavedQuestion(String id) {
+    savedQuestions = savedQuestions.where((q) => q.id != id).toList();
+    notifyListeners();
+  }
+
+  void clearSavedQuestions() {
+    savedQuestions = [];
+    notifyListeners();
+  }
+
+  bool isQuestionSaved(String id) =>
+      savedQuestions.any((q) => q.id == id);
 
   void setUserProfile(UserProfile Function(UserProfile) updater) {
     userProfile = updater(userProfile);

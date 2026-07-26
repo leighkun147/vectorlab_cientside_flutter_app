@@ -176,17 +176,29 @@ class StudyTab extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
                   child: Text(
-                    'No subjects available for Grade ${app.selectedGrade}',
+                    app.chaptersReady
+                        ? 'No subjects published for Grade ${app.selectedGrade} in curriculum v${ref.read(chaptersRepositoryProvider).version ?? '?'}'
+                        : 'No subjects available for Grade ${app.selectedGrade}',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: VlColors.hint, fontSize: 14),
                   ),
                 )
-              else
+              else ...[
                 SubjectGrid(
                   subjects: app.subjectsForSelectedGrade(),
                   onSelect: (s) =>
                       ref.read(appControllerProvider).openSubject(s),
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  'Curriculum from Worker/R2 · v${ref.watch(chaptersRepositoryProvider).version ?? '—'}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: VlColors.hint.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
             ],
           ],
         ),

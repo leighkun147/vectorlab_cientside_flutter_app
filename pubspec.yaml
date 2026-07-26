@@ -27,6 +27,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/data/chapters.json
+    # Demo quiz packs only (ALLOW_DEMO_PACKS). Curriculum + exams catalog
+    # come from versioned UI config (Worker /api/ui-version → R2).
     - assets/data/demo_questions.json
-    - assets/data/demo_exams_catalog.json

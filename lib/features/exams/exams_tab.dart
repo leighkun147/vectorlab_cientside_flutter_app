@@ -18,6 +18,7 @@ final examsCatalogRepositoryProvider = Provider<ExamsCatalogRepository>((ref) {
 final examsCatalogProvider = FutureProvider.autoDispose<List<ExamCategory>>((
   ref,
 ) {
+  // Always go through versioned loader (handshake → cache / Worker R2 / CDN).
   return ref.watch(examsCatalogRepositoryProvider).load();
 });
 
@@ -28,7 +29,9 @@ Future<void> _reloadExamsCatalog(WidgetRef ref, {bool force = true}) async {
   } else {
     repo.invalidateMemory();
   }
+  // Force a fresh handshake + R2/Worker pull on the next provider read.
   ref.invalidate(examsCatalogProvider);
+  await ref.read(examsCatalogProvider.future);
 }
 
 String _stripLabelEmoji(String label) {
