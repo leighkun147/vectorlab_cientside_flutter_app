@@ -47,68 +47,47 @@ Auth handshake differs (no WebApp `initData` inside Flutter) — see §3.
 └─────────────────┘    └──────────────────────┘
 ```
 
+**Backend rule (LOCKED):** Flutter uses the **exact same** production APIs as vectorlab-tma:
+
+- Worker `vectorlab-backend-cloudflare` (unchanged)
+- Orchestrator `vectorlabs-orchestrator` (unchanged)
+
+Do **not** add Flutter-only routes, migrations, or Worker deploys for this client. Port UI/flows against the existing TMA contract.
+
 **Do not use** legacy `vectorlab-api.duckdns.org` / Hetzner for new work.  
 Default Flutter `API_URL` = `https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev`.
 
 ---
 
-## 3. Authentication & single-session (LOCKED)
+## 3. Authentication (same backend as TMA)
 
 ### Identity
 
 - Primary key: **`telegram_id`** → D1 `users.uid = telegram_{id}`
-- TMA and Flutter map to the **same** user row
+- TMA and Flutter map to the **same** user row and JWT issuer
 
-### TMA today
+### TMA (source of truth — live today)
 
 1. `window.Telegram.WebApp.initData`
 2. `POST /api/auth/telegram` `{ initData }`
-3. Worker verifies HMAC (WebApp scheme) → `signUserToken` JWT (30d) — **no session revoke yet**
+3. Worker verifies WebApp HMAC → JWT (30d)
 
-### Flutter target
+### Flutter
 
-1. “Login with Telegram” → Custom Tab / Login Widget hosted page
-2. Telegram redirects with `id`, `first_name`, `username`, `auth_date`, `hash`, …
-3. `POST /api/auth/telegram-login` (to add) verifies Login Widget HMAC:
+Flutter is **not** a Telegram WebApp, so it has no `initData`. Native Login Widget HMAC is a **different** Telegram scheme and is **not** on the current Worker.
 
-```
-data_check_string = sorted key=value (exclude hash)
-secret_key = SHA256(bot_token)
-hash = HMAC-SHA256(data_check_string, secret_key)
-```
+**Locked constraint:** we do not modify `vectorlab-backend-cloudflare` / orchestrator for Flutter. Therefore:
 
-4. Upsert user by `telegram_id`
-5. Create/rotate **`auth_sessions.session_id`** for that user (single active seat)
-6. Return JWT with claims `{ uid, sid, user }`
-7. Flutter stores JWT in **`flutter_secure_storage`**
+| Path | Status |
+|------|--------|
+| Call same APIs as TMA once a JWT exists | Yes |
+| Demo packs / local UI without JWT | Yes (`ALLOW_DEMO_PACKS`) |
+| New `/api/auth/telegram-login`, `auth_sessions`, hosted Login page on Worker | **Out of scope** — do not ship |
+| Paste/import a JWT issued by TMA (dev) | Optional later |
 
-### Single-session enforcement
+Client still keeps secure storage + 401 handling so when a TMA-compatible token is present, behavior matches the Mini App.
 
-| Event | Behavior |
-|-------|----------|
-| New login (Flutter or TMA) | Overwrite active `session_id` |
-| API call with old JWT `sid` | `401` + `{ error: "session_expired", code: "SESSION_SUPERSEDED" }` |
-| Flutter receives 401 superseded | Clear secure storage → login screen: *“Your account was logged in from another device.”* |
-
-### D1 table to add (backend follow-up)
-
-```sql
-CREATE TABLE auth_sessions (
-  uid TEXT PRIMARY KEY,
-  session_id TEXT NOT NULL,
-  device_id TEXT,
-  created_at TEXT NOT NULL,
-  last_seen_at TEXT
-);
-```
-
-### Play Store testers
-
-- Allowlist tester `telegram_id`s in Worker
-- Build-flagged fallback login for reviewers (maps to seeded test user)
-- Missing Telegram app: catch launch failure → install / web Login Widget path
-
-See also root `TELEGRAM_AUTH_OPTIONS.md` (superseded lean: Login Widget + custom JWT + single session).
+See also root `TELEGRAM_AUTH_OPTIONS.md` (historical options; backend stays TMA-as-is).
 
 ---
 
