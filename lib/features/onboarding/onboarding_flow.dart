@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/phone.dart';
 import '../../core/theme/vl_colors.dart';
 import '../../data/api_client.dart';
+import '../../models/app_tab.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 
@@ -43,33 +44,70 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     setState(() => _submitting = true);
     final app = ref.read(appControllerProvider);
     final phone = check.phone!;
-
-    app.setUserProfile(
-      (p) => p.copyWith(
-        grade: _grade,
-        gender: _gender,
-        phoneNumber: phone,
-        profileComplete: true,
-        isFirstTime: false,
-      ),
-    );
     app.selectedGrade = _grade;
 
-    if (app.isAuthenticated) {
-      try {
-        await ref.read(apiClientProvider).post('/api/user/onboard', body: {
-          'username': app.userProfile.name,
-          'grade': _grade,
-          'gender': _gender,
-          'phoneNumber': phone,
-          'notificationsEnabled': false,
-        });
-      } catch (_) {}
-    }
+    try {
+      if (app.isAuthenticated) {
+        // Mirror TMA OnboardingFlow: only dismiss after server onboard succeeds.
+        // Finishing locally on failure left is_first_time=1 → overlay every launch.
+        final data = await ref.read(apiClientProvider).post(
+          '/api/user/onboard',
+          body: {
+            // Prefer real display name — never ship placeholder "Student".
+            'name': app.userProfile.name.trim().isEmpty ||
+                    app.userProfile.name.trim().toLowerCase() == 'student'
+                ? (app.userProfile.telegramUsername ?? 'Student')
+                : app.userProfile.name.trim(),
+            'username': app.userProfile.name.trim().isEmpty ||
+                    app.userProfile.name.trim().toLowerCase() == 'student'
+                ? (app.userProfile.telegramUsername ?? 'Student')
+                : app.userProfile.name.trim(),
+            'grade': _grade,
+            'gender': _gender,
+            'phoneNumber': phone,
+            'notificationsEnabled': false,
+          },
+        );
+        final profile = data['profile'];
+        if (profile is Map) {
+          app.applyProfileFromApi(Map<String, dynamic>.from(profile));
+        }
+        app.setUserProfile(
+          (p) => p.copyWith(
+            grade: _grade,
+            gender: _gender,
+            phoneNumber: phone,
+            profileComplete: true,
+            isFirstTime: false,
+          ),
+        );
+      } else {
+        app.setUserProfile(
+          (p) => p.copyWith(
+            grade: _grade,
+            gender: _gender,
+            phoneNumber: phone,
+            profileComplete: true,
+            isFirstTime: false,
+          ),
+        );
+      }
 
-    app.finishOnboarding();
-    app.showToast('Welcome to VectorLab');
-    if (mounted) setState(() => _submitting = false);
+      app.setActiveTab(AppTab.study);
+      await app.finishOnboarding();
+      app.showToast(
+        app.isAuthenticated ? 'You’re in — time to study' : 'Welcome to VectorLab',
+      );
+    } on ApiException catch (e) {
+      app.showToast(
+        e.message.isNotEmpty ? e.message : 'Could not finish setup',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      app.showToast('Could not finish setup', type: ToastType.error);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -88,15 +126,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () =>
-                      ref.read(appControllerProvider).finishOnboarding(),
-                  child: const Text('Skip',
-                      style: TextStyle(color: VlColors.hint)),
-                ),
-              ),
+              // No Skip — TMA requires onboard write so is_first_time clears.
               const Spacer(),
               Text(
                 eyebrows[_step],

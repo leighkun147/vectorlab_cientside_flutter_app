@@ -17,6 +17,8 @@ class UserProfile {
     this.profileComplete = false,
     this.creditsBalance = 0,
     this.tierLevel = 'free',
+    this.telegramId,
+    this.telegramUsername,
   });
 
   final String name;
@@ -36,6 +38,8 @@ class UserProfile {
   final bool profileComplete;
   final int creditsBalance;
   final String tierLevel;
+  final int? telegramId;
+  final String? telegramUsername;
 
   UserProfile copyWith({
     String? name,
@@ -55,6 +59,8 @@ class UserProfile {
     bool? profileComplete,
     int? creditsBalance,
     String? tierLevel,
+    int? telegramId,
+    String? telegramUsername,
   }) {
     return UserProfile(
       name: name ?? this.name,
@@ -74,6 +80,8 @@ class UserProfile {
       profileComplete: profileComplete ?? this.profileComplete,
       creditsBalance: creditsBalance ?? this.creditsBalance,
       tierLevel: tierLevel ?? this.tierLevel,
+      telegramId: telegramId ?? this.telegramId,
+      telegramUsername: telegramUsername ?? this.telegramUsername,
     );
   }
 }

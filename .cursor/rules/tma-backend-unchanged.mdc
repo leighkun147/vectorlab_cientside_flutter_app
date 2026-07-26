@@ -1,0 +1,31 @@
+---
+description: Flutter calls shared CF backends; telegram-login is the shared Flutter auth path
+alwaysApply: true
+---
+
+# Backend = shared Cloudflare Workers
+
+The Flutter app (`vectorlab_cientside_flutter_app`) mirrors **vectorlab-tma** and calls the **same** production Workers.
+
+## Use
+
+- `vectorlab-backend-cloudflare` — TMA routes + Flutter Telegram Login Widget auth
+- `vectorlabs-orchestrator` — packs / bundles / challenges / h2h
+- Same Worker URLs the TMA uses (`API_URL` / `WORKER_URL` dart-defines)
+
+## Auth
+
+| Client | Path |
+|--------|------|
+| TMA | `POST /api/auth/telegram` with WebApp `initData` |
+| Flutter | Open `GET /auth/telegram-login` → Widget → `POST /api/auth/telegram-login` → deep link `vectorlab://auth-callback` |
+
+Both resolve to the same `telegram_{id}` user and `auth_sessions` seat.
+
+## Do not
+
+- Point Flutter at Hetzner / duckdns
+- Invent a parallel auth backend outside the CF Worker
+- Edit Workers for one-off Flutter-only product features unrelated to shared auth/API
+
+Demo packs (`ALLOW_DEMO_PACKS`) remain for offline / unsigned UI exploration.

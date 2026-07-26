@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/vl_colors.dart';
-import '../../models/question.dart';
+import '../../../core/theme/vl_colors.dart';
+import '../../../models/question.dart';
 
 /// Mirrors TMA `PracticeQuestion.jsx`.
 class PracticeQuestion extends StatelessWidget {

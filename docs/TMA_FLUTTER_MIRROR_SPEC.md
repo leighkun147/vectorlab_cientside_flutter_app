@@ -47,68 +47,48 @@ Auth handshake differs (no WebApp `initData` inside Flutter) — see §3.
 └─────────────────┘    └──────────────────────┘
 ```
 
+**Backend rule (LOCKED):** Flutter uses the **exact same** production APIs as vectorlab-tma:
+
+- Worker `vectorlab-backend-cloudflare` (unchanged)
+- Orchestrator `vectorlabs-orchestrator` (unchanged)
+
+Do **not** add Flutter-only routes, migrations, or Worker deploys for this client. Port UI/flows against the existing TMA contract.
+
 **Do not use** legacy `vectorlab-api.duckdns.org` / Hetzner for new work.  
 Default Flutter `API_URL` = `https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev`.
 
 ---
 
-## 3. Authentication & single-session (LOCKED)
+## 3. Authentication (same backend as TMA)
 
 ### Identity
 
 - Primary key: **`telegram_id`** → D1 `users.uid = telegram_{id}`
-- TMA and Flutter map to the **same** user row
+- TMA and Flutter map to the **same** user row and JWT issuer
 
-### TMA today
+### TMA (source of truth — live today)
 
 1. `window.Telegram.WebApp.initData`
 2. `POST /api/auth/telegram` `{ initData }`
-3. Worker verifies HMAC (WebApp scheme) → `signUserToken` JWT (30d) — **no session revoke yet**
+3. Worker verifies WebApp HMAC → JWT (30d)
 
-### Flutter target
+### Flutter
 
-1. “Login with Telegram” → Custom Tab / Login Widget hosted page
-2. Telegram redirects with `id`, `first_name`, `username`, `auth_date`, `hash`, …
-3. `POST /api/auth/telegram-login` (to add) verifies Login Widget HMAC:
+Flutter is **not** a Telegram WebApp, so it has no `initData`. It uses the Telegram **Login Widget** HMAC (different scheme from WebApp) on the shared Worker:
 
-```
-data_check_string = sorted key=value (exclude hash)
-secret_key = SHA256(bot_token)
-hash = HMAC-SHA256(data_check_string, secret_key)
-```
+1. App opens `GET /auth/telegram-login` (Custom Tab / in-app browser)
+2. Widget posts to `POST /api/auth/telegram-login`
+3. Worker verifies widget HMAC → JWT + `auth_sessions` rotate → redirect `vectorlab://auth-callback?token=…`
+4. Flutter stores JWT (same `telegram_{id}` user as TMA)
 
-4. Upsert user by `telegram_id`
-5. Create/rotate **`auth_sessions.session_id`** for that user (single active seat)
-6. Return JWT with claims `{ uid, sid, user }`
-7. Flutter stores JWT in **`flutter_secure_storage`**
+| Path | Status |
+|------|--------|
+| Call same APIs as TMA once a JWT exists | Yes |
+| Demo packs / local UI without JWT | Yes (`ALLOW_DEMO_PACKS`) |
+| `/api/auth/telegram-login`, `auth_sessions`, hosted Login page | **Shipped** on CF Worker |
+| Paste/import a JWT issued by TMA (dev) | Optional |
 
-### Single-session enforcement
-
-| Event | Behavior |
-|-------|----------|
-| New login (Flutter or TMA) | Overwrite active `session_id` |
-| API call with old JWT `sid` | `401` + `{ error: "session_expired", code: "SESSION_SUPERSEDED" }` |
-| Flutter receives 401 superseded | Clear secure storage → login screen: *“Your account was logged in from another device.”* |
-
-### D1 table to add (backend follow-up)
-
-```sql
-CREATE TABLE auth_sessions (
-  uid TEXT PRIMARY KEY,
-  session_id TEXT NOT NULL,
-  device_id TEXT,
-  created_at TEXT NOT NULL,
-  last_seen_at TEXT
-);
-```
-
-### Play Store testers
-
-- Allowlist tester `telegram_id`s in Worker
-- Build-flagged fallback login for reviewers (maps to seeded test user)
-- Missing Telegram app: catch launch failure → install / web Login Widget path
-
-See also root `TELEGRAM_AUTH_OPTIONS.md` (superseded lean: Login Widget + custom JWT + single session).
+See also root `TELEGRAM_AUTH_OPTIONS.md`.
 
 ---
 
@@ -120,17 +100,21 @@ See also root `TELEGRAM_AUTH_OPTIONS.md` (superseded lean: Login Widget + custom
 | `BottomNav.jsx` 5 tabs glass | `vl_bottom_nav.dart` | Done |
 | Hide nav on quiz/exam | `hideBottomNav` | Done |
 | Toast | `toast_overlay.dart` | Done |
-| Login gate (Flutter-only) | `features/auth/login_screen.dart` | Done (UI + launch) |
+| Login gate | `features/auth/login_screen.dart` | Done (Telegram Widget + demo) |
 | Secure session store | `data/session_storage.dart` | Done |
-| API client + 401 kick | `data/api_client.dart` | Done (client) |
-| CF `auth_sessions` + `/api/auth/telegram-login` | Worker | **Backend pending** |
+| API client + 401 handling | `data/api_client.dart` | Done (same TMA API base) |
+| CF Worker telegram-login + auth_sessions | shared backend | Done |
 | Onboarding overlay | `features/onboarding/onboarding_flow.dart` | Done (ET phone 09+8) |
 | Account settings | `features/profile/account_settings_view.dart` | Done |
 | Offline session queue | `data/session_pending_queue.dart` | Done |
 | Exams `get-bundle` | `question_pack_service.loadExamBundle` | Done (Worker + demo) |
 | Challenge lobby → battle pack | Community `_enterArena` | Done (Worker + demo) |
+| Live H2H | `head_to_head_hub.dart` | Done (existing `/api/h2h/*` + demo) |
+| Live olympiad exam (no keys) | `olympiad_exam_view.dart` | Done (existing olympiad APIs) |
 | Olympiad crash resume | — | Pending |
 | Deep link `match_` / `challengeId_` | — | Pending |
+| Visual parity pass vs TMA | shell / web title / nav glass | In progress |
+| PR web preview CI | `.github/workflows/pr_preview.yml` | Done (Cloudflare Pages) |
 
 **Tabs:** Study · Community · Rankings · Exams · Profile
 
@@ -184,7 +168,8 @@ Auth header: `Authorization: Bearer <token>`
 | Method | Path | When |
 |--------|------|------|
 | POST | `/api/auth/telegram` | TMA only |
-| POST | `/api/auth/telegram-login` | Flutter (to add) |
+| POST | `/api/auth/telegram-login` | Flutter Login Widget |
+| GET | `/auth/telegram-login` | Hosted Widget page |
 | GET | `/api/user/profile` | Bootstrap / refresh |
 | POST | `/api/user/update` | Settings |
 | POST | `/api/user/onboard` | Onboarding finish |
@@ -239,16 +224,17 @@ From TMA `writePolicy.js`:
 ## 8. Remaining port order
 
 1. ~~Foundation shell + Study quiz UI~~  
-2. ~~Auth client (`flutter_secure_storage`) + 401 kick~~ (CF session table still to deploy)  
+2. ~~Auth client (`flutter_secure_storage`) + 401 kick~~  
 3. ~~Study session sync when authenticated~~ + ~~offline pending queue~~  
 4. ~~Exams tab (catalog + timed exam + review, Worker `get-bundle` + demo)~~  
-5. ~~Community hub (challenges create/join → battle pack, H2H demo duel, olympiad hub)~~  
+5. ~~Community hub (challenges create/join → battle pack, H2H, olympiad hub)~~  
 6. ~~Rankings podium + cache + sticky self~~  
 7. ~~Onboarding overlay (grade/gender/phone 09+8)~~  
 8. ~~Account settings deep form~~  
-9. Wire live H2H matchmake + olympiad exam (no answer keys on device) end-to-end  
+9. ~~Live H2H / olympiad against existing TMA APIs~~  
 10. Visual parity pass side-by-side with TMA  
-11. CF `auth_sessions` + `POST /api/auth/telegram-login` (+ optional hosted login page)  
+11. Olympiad crash resume + deep links `match_` / `challengeId_`  
+12. Telegram Login Widget + `auth_sessions` on CF Worker — done
 
 ---
 

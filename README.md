@@ -11,9 +11,12 @@ Same product surface:
 - **Exams** — practice / mock exam packs  
 - **Profile** — XP, streak, credits, settings  
 
-Auth differs from the TMA (no Telegram `initData`); API / Worker / CDN backends stay the same (Cloudflare).
+Auth differs from the TMA (no WebApp `initData`). Flutter opens the Worker-hosted
+Telegram Login Widget (`/auth/telegram-login`) and returns via `vectorlab://auth-callback`.
+Demo packs still work without signing in.
 
-Mirror bible: [`docs/TMA_FLUTTER_MIRROR_SPEC.md`](docs/TMA_FLUTTER_MIRROR_SPEC.md)
+Mirror bible: [`docs/TMA_FLUTTER_MIRROR_SPEC.md`](docs/TMA_FLUTTER_MIRROR_SPEC.md)  
+PR web previews: [`docs/PREVIEW_CI.md`](docs/PREVIEW_CI.md) (Cloudflare Pages)
 
 ## Run
 
@@ -41,4 +44,8 @@ With `ALLOW_DEMO_PACKS=true` (default), Study loads local demo questions when th
 - Account settings (name, grade, phone, school, region, delete) — live  
 - Offline session queue + bootstrap flush — live  
 - Exams Worker `get-bundle` + Community battle `get-challenge` (demo fallback) — live  
-- Live H2H/olympiad API + CF telegram-login + visual parity pass — next  
+- Live H2H matchmake/start/answer (+ demo fallback) — live (same `/api/h2h/*` as TMA)  
+- Live olympiad register → exam (no keys on device) → submit — live (same olympiad APIs as TMA)  
+- Flutter Telegram Login Widget + `auth_sessions` (shared CF Worker) — live  
+- Flutter-only parallel auth backend — **not used**
+- Visual parity pass vs TMA — next  

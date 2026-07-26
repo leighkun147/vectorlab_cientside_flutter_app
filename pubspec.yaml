@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  app_links: ^6.4.0
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^2.6.1
   flutter_secure_storage: ^9.2.4
@@ -26,6 +27,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/data/chapters.json
+    # Demo quiz packs only (ALLOW_DEMO_PACKS). Curriculum + exams catalog
+    # come from versioned UI config (Worker /api/ui-version → R2).
     - assets/data/demo_questions.json
-    - assets/data/demo_exams_catalog.json

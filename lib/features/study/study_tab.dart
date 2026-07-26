@@ -42,10 +42,25 @@ class StudyTab extends ConsumerWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            'Could not load curriculum.\n${app.chaptersError}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: VlColors.hint, fontSize: 13),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Could not load curriculum.\n${app.chaptersError}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: VlColors.hint, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () =>
+                    ref.read(appControllerProvider).reloadChapters(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: VlColors.accentGreen,
+                  foregroundColor: Colors.black,
+                ),
+                child: const Text('Retry'),
+              ),
+            ],
           ),
         ),
       );
@@ -61,7 +76,7 @@ class StudyTab extends ConsumerWidget {
     return Stack(
       children: [
         ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             if (app.vault.isNotEmpty && !showingChapters)
               _MistakeVaultBanner(
@@ -161,17 +176,29 @@ class StudyTab extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
                   child: Text(
-                    'No subjects available for Grade ${app.selectedGrade}',
+                    app.chaptersReady
+                        ? 'No subjects published for Grade ${app.selectedGrade} in curriculum v${ref.read(chaptersRepositoryProvider).version ?? '?'}'
+                        : 'No subjects available for Grade ${app.selectedGrade}',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: VlColors.hint, fontSize: 14),
                   ),
                 )
-              else
+              else ...[
                 SubjectGrid(
                   subjects: app.subjectsForSelectedGrade(),
                   onSelect: (s) =>
                       ref.read(appControllerProvider).openSubject(s),
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  'Curriculum from Worker/R2 · v${ref.watch(chaptersRepositoryProvider).version ?? '—'}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: VlColors.hint.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
             ],
           ],
         ),

@@ -7,7 +7,7 @@ import '../../core/theme/vl_colors.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 
-/// Telegram Login entry — Custom Tab / Login Widget host on CF.
+/// Login gate — Telegram Login Widget (Custom Tab) or local demo packs.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,50 +16,67 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  bool _launching = false;
-  String? _error;
+  bool _demoOpening = false;
+  bool _telegramLaunching = false;
+  // ChangeNotifierProvider reuses the same instance — track gate locally.
+  bool _wasInApp = false;
 
-  Future<void> _loginWithTelegram() async {
-    setState(() {
-      _launching = true;
-      _error = null;
-    });
+  Future<void> _openTelegramLogin() async {
+    final app = ref.read(appControllerProvider);
+    if (_telegramLaunching || app.telegramLoginPending) return;
 
-    // Hosted Login Widget / OAuth page on the Worker (to be deployed).
-    // Falls back to documenting the deep-link path if the page 404s.
-    final loginUri = Uri.parse(
-      '${ApiConfig.apiBaseUrl.replaceAll(RegExp(r'/$'), '')}/auth/telegram-login',
-    );
+    setState(() => _telegramLaunching = true);
+    app.beginTelegramLogin();
 
+    final uri = Uri.parse(ApiConfig.telegramLoginUrl());
     try {
       final ok = await launchUrl(
-        loginUri,
+        uri,
         mode: LaunchMode.externalApplication,
       );
       if (!ok) {
-        setState(() {
-          _error =
-              'Could not open Telegram login. Install Telegram or try again.';
-        });
-      } else {
-        ref.read(appControllerProvider).showToast(
-              'Complete login in Telegram, then return here',
-              type: ToastType.info,
-            );
+        throw Exception('Could not open Telegram login');
       }
-    } catch (_) {
-      setState(() {
-        _error =
-            'Telegram login failed to launch. Install Telegram or use the web fallback.';
-      });
+    } catch (e) {
+      app.cancelTelegramLogin();
+      app.showToast(
+        'Could not open login: $e',
+        type: ToastType.error,
+      );
     } finally {
-      if (mounted) setState(() => _launching = false);
+      if (mounted) setState(() => _telegramLaunching = false);
+    }
+  }
+
+  Future<void> _enterDemo() async {
+    final app = ref.read(appControllerProvider);
+    if (app.canEnterApp || _demoOpening) return;
+    setState(() => _demoOpening = true);
+    try {
+      // Paint “Opening…” past the gesture frame before inserting AppShell.
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      if (!mounted) return;
+      ref.read(appControllerProvider).enterDemoMode();
+    } finally {
+      if (mounted) setState(() => _demoOpening = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final app = ref.watch(appControllerProvider);
+    ref.listen<AppController>(appControllerProvider, (prev, next) {
+      final nowIn = next.canEnterApp;
+      if (_wasInApp && !nowIn && (_demoOpening || _telegramLaunching)) {
+        setState(() {
+          _demoOpening = false;
+          _telegramLaunching = false;
+        });
+      }
+      _wasInApp = nowIn;
+    });
+    final waitingTelegram = app.telegramLoginPending;
+    final busy = _demoOpening || _telegramLaunching || waitingTelegram;
 
     return Scaffold(
       backgroundColor: VlColors.background,
@@ -82,7 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Gamified exam prep for Ethiopian students.\nSign in with Telegram to sync XP, credits, and battles.',
+                'Gamified exam prep for Ethiopian students.\nSame backend as the Telegram Mini App.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -113,19 +130,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              if (_error != null) ...[
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: VlColors.accentOrange,
+              if (waitingTelegram) ...[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: VlColors.secondaryBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: VlColors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      const SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: VlColors.accentGreen,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Complete sign-in in Telegram…',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: VlColors.text,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Authorize in the browser, then you will return here automatically.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: VlColors.hint,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextButton(
+                        onPressed: () =>
+                            ref.read(appControllerProvider).cancelTelegramLogin(),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(color: VlColors.hint),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
               ],
               FilledButton(
-                onPressed: _launching ? null : _loginWithTelegram,
+                onPressed: busy ? null : _openTelegramLogin,
                 style: FilledButton.styleFrom(
                   backgroundColor: VlColors.accentBlue,
                   foregroundColor: Colors.white,
@@ -140,35 +198,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                child: _launching
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Login with Telegram'),
+                child: Text(
+                  _telegramLaunching
+                      ? 'Opening Telegram…'
+                      : 'Login with Telegram',
+                ),
               ),
               if (ApiConfig.allowDemoPacks) ...[
                 const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () =>
-                      ref.read(appControllerProvider).enterDemoMode(),
-                  child: const Text(
-                    'Continue with demo packs',
-                    style: TextStyle(
-                      color: VlColors.hint,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                OutlinedButton(
+                  onPressed: busy ? null : _enterDemo,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: VlColors.text,
+                    side: const BorderSide(color: VlColors.borderStrong),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: Text(
+                    _demoOpening ? 'Opening…' : 'Continue with demo packs',
                   ),
                 ),
               ],
               const SizedBox(height: 24),
               const Text(
-                'One account across Mini App + Android.\nLogging in here signs out other devices.',
+                'One account with the Mini App.\nTelegram login uses the same Cloudflare API.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: VlColors.hint, height: 1.4),
               ),

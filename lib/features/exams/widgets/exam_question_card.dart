@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/vl_colors.dart';
-import '../../models/question.dart';
+import '../../../core/theme/vl_colors.dart';
+import '../../../models/question.dart';
 
 /// Mirrors TMA `ExamQuestion.jsx` — select only, no reveal / explanation.
 class ExamQuestionCard extends StatelessWidget {

@@ -6,6 +6,7 @@ import '../../data/api_client.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/vl_podium.dart';
+import 'olympiad_exam_view.dart';
 
 /// Mirrors TMA `OlympiadHub` — active event card + historical board (API when authed).
 class OlympiadHub extends ConsumerStatefulWidget {
@@ -22,6 +23,7 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
   String? _error;
   Map<String, dynamic>? _active;
   Map<String, dynamic>? _leaderboard;
+  bool _inExam = false;
 
   @override
   void initState() {
@@ -81,6 +83,30 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
 
   @override
   Widget build(BuildContext context) {
+    if (_inExam && _active != null) {
+      final oly = _active!['olympiad'] is Map
+          ? Map<String, dynamic>.from(_active!['olympiad'] as Map)
+          : Map<String, dynamic>.from(_active!);
+      final id = oly['id']?.toString() ?? '';
+      final title = (oly['title'] ?? oly['name'] ?? 'Olympiad').toString();
+      final bundle = (oly['vercel_bundle_name'] ??
+              oly['bundle_name'] ??
+              oly['r2_folder'] ??
+              id)
+          .toString();
+      final mins = int.tryParse('${oly['duration_minutes'] ?? 60}') ?? 60;
+      return OlympiadExamView(
+        olympiadId: id,
+        title: title,
+        bundleName: bundle,
+        durationMinutes: mins,
+        onExit: () {
+          setState(() => _inExam = false);
+          _load();
+        },
+      );
+    }
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
@@ -126,7 +152,20 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
         else if (_error != null)
           Text(_error!, style: const TextStyle(color: VlColors.accentRed))
         else ...[
-          _ActiveCard(active: _active),
+          _ActiveCard(
+            active: _active,
+            onOpen: () {
+              final app = ref.read(appControllerProvider);
+              if (!app.isAuthenticated) {
+                app.showToast(
+                  'Sign in to enter a live olympiad',
+                  type: ToastType.info,
+                );
+                return;
+              }
+              setState(() => _inExam = true);
+            },
+          ),
           const SizedBox(height: 16),
           _HistoricalBoard(leaderboard: _leaderboard),
         ],
@@ -136,9 +175,10 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
 }
 
 class _ActiveCard extends ConsumerWidget {
-  const _ActiveCard({this.active});
+  const _ActiveCard({this.active, required this.onOpen});
 
   final Map<String, dynamic>? active;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -196,12 +236,7 @@ class _ActiveCard extends ConsumerWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: () {
-                  ref.read(appControllerProvider).showToast(
-                        'Olympiad exam wire-up next — register/start via API',
-                        type: ToastType.info,
-                      );
-                },
+                onPressed: onOpen,
                 style: FilledButton.styleFrom(
                   backgroundColor: VlColors.accentOrange,
                   foregroundColor: Colors.black,

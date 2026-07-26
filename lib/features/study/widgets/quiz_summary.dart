@@ -25,7 +25,7 @@ class QuizSummary extends ConsumerWidget {
         total > 0 ? (app.quizTotalTime / total).toStringAsFixed(1) : '0';
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Container(
           padding: const EdgeInsets.all(24),

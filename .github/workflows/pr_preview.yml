@@ -1,0 +1,115 @@
+name: Flutter Web Preview (workers.dev)
+
+# Preview URLs on *.workers.dev (not *.pages.dev).
+# Reason: many networks (incl. some TR ISPs) DNS-poison pages.dev → localhost / sinkhole.
+# Requires: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+
+on:
+  pull_request:
+    branches: [main, feat/tma-flutter-mirror]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: flutter-web-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Build Flutter Web
+        run: |
+          flutter build web --release --no-wasm-dry-run --pwa-strategy=none \
+            --dart-define=API_URL=https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev \
+            --dart-define=WORKER_URL=https://vectorlabs-orchestrator.vectorlabs-dev.workers.dev \
+            --dart-define=ALLOW_DEMO_PACKS=true
+
+      - name: Deploy to Cloudflare Worker (static assets)
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --name vectorlab-flutter-pr-${{ github.event.pull_request.number || 'main' }}
+
+      - name: Comment preview URL on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.deployment-url }}
+          WORKER_HINT: https://vectorlab-flutter-pr-${{ github.event.pull_request.number }}.vectorlabs-dev.workers.dev
+        with:
+          script: |
+            const preview = process.env.PREVIEW_URL || process.env.WORKER_HINT || '';
+            const marker = '<!-- vectorlab-flutter-preview -->';
+            const body = [
+              marker,
+              '### Flutter Web preview (`workers.dev`)',
+              '',
+              preview ? `- **Preview:** ${preview}` : '',
+              '',
+              '_Served on `*.workers.dev` because `*.pages.dev` is DNS-blocked on some networks (resolves to localhost)._',
+            ].filter(Boolean).join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Commit status (preview URL)
+        if: always() && steps.deploy.outputs.deployment-url
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.deployment-url }}
+        with:
+          script: |
+            const url = process.env.PREVIEW_URL;
+            if (!url) return;
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.payload.pull_request?.head?.sha || context.sha,
+              state: 'success',
+              context: 'Flutter Web Preview',
+              description: 'workers.dev deployment',
+              target_url: url,
+            });

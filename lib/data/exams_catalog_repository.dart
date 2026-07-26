@@ -1,9 +1,4 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
-
-import '../core/config/api_config.dart';
+import 'ui_config_service.dart';
 
 class ExamBundleInfo {
   const ExamBundleInfo({
@@ -11,12 +6,14 @@ class ExamBundleInfo {
     required this.title,
     required this.questionCount,
     this.folder = '',
+    this.filename = '',
   });
 
   final String id;
   final String title;
   final int questionCount;
   final String folder;
+  final String filename;
 
   factory ExamBundleInfo.fromJson(Map<String, dynamic> json) {
     return ExamBundleInfo(
@@ -24,6 +21,7 @@ class ExamBundleInfo {
       title: (json['title'] ?? 'Exam').toString(),
       questionCount: int.tryParse('${json['questionCount'] ?? 0}') ?? 0,
       folder: (json['folder'] ?? '').toString(),
+      filename: (json['filename'] ?? '').toString(),
     );
   }
 }
@@ -55,30 +53,38 @@ class ExamCategory {
   }
 }
 
+/// Mirrors TMA `useExamCatalog` — versioned `exams_catalog` via Worker/R2.
 class ExamsCatalogRepository {
-  ExamsCatalogRepository({http.Client? client}) : _client = client ?? http.Client();
+  ExamsCatalogRepository({UiConfigService? uiConfig})
+      : _ui = uiConfig ?? uiConfigService;
 
-  final http.Client _client;
-  List<ExamCategory>? _cache;
+  final UiConfigService _ui;
+  List<ExamCategory>? _memory;
+  int? version;
 
-  Future<List<ExamCategory>> load() async {
-    if (_cache != null) return _cache!;
+  Future<List<ExamCategory>> load({bool forceRefresh = false}) async {
+    if (!forceRefresh && _memory != null && _memory!.isNotEmpty) {
+      return _memory!;
+    }
 
-    try {
-      final uri = Uri.parse(
-        '${ApiConfig.uiConfigCdnUrl.replaceAll(RegExp(r'/$'), '')}/exams-catalog/latest.json',
-      );
-      final res = await _client.get(uri);
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        _cache = _parse(data);
-        if (_cache!.isNotEmpty) return _cache!;
-      }
-    } catch (_) {}
+    final result = await _ui.loadVersionedConfig(
+      cacheKey: UiConfigService.cacheKeyExamsCatalog,
+      r2Prefix: 'exams-catalog',
+      forceRefresh: forceRefresh,
+    );
+    _memory = _parse(result.payload);
+    version = result.version;
+    return _memory!;
+  }
 
-    final raw = await rootBundle.loadString('assets/data/demo_exams_catalog.json');
-    _cache = _parse(jsonDecode(raw) as Map<String, dynamic>);
-    return _cache!;
+  void invalidateMemory() => _memory = null;
+
+  /// Drop memory + SharedPreferences so the next load re-handshakes.
+  Future<void> clearLocalCache() async {
+    _memory = null;
+    version = null;
+    await _ui.clearLocalCache(UiConfigService.cacheKeyExamsCatalog);
+    _ui.invalidateHandshake();
   }
 
   List<ExamCategory> _parse(Map<String, dynamic> data) {
@@ -87,6 +93,7 @@ class ExamsCatalogRepository {
     return cats
         .whereType<Map>()
         .map((e) => ExamCategory.fromJson(Map<String, dynamic>.from(e)))
+        .where((c) => c.key.isNotEmpty)
         .toList();
   }
 }

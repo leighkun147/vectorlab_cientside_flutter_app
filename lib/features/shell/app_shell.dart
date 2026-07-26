@@ -20,15 +20,18 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(appControllerProvider);
-    final name = app.userProfile.name.isEmpty
-        ? 'Student'
-        : app.userProfile.name;
+    final name =
+        app.userProfile.name.isEmpty ? 'Student' : app.userProfile.name;
 
+    // Plain Column shell (no Positioned glass overlay). Toast/onboarding sit
+    // in a light Stack that does not cover the nav with BackdropFilter.
     return Scaffold(
       backgroundColor: VlColors.background,
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned.fill(
+          ColoredBox(
+            color: VlColors.background,
             child: Column(
               children: [
                 if (!app.hideHeader)
@@ -37,31 +40,37 @@ class AppShell extends ConsumerWidget {
                     streak: app.userProfile.streak,
                   ),
                 Expanded(
-                  child: IndexedStack(
-                    index: app.activeTab.index,
-                    children: const [
-                      StudyTab(),
-                      CommunityTab(),
-                      LeaderboardTab(),
-                      ExamsTab(),
-                      ProfileTab(),
-                    ],
+                  child: ColoredBox(
+                    color: VlColors.background,
+                    child: _TabBody(tab: app.activeTab),
                   ),
                 ),
+                if (!app.hideBottomNav) const VlBottomNav(),
               ],
             ),
-          ),
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: VlBottomNav(),
           ),
           const ToastOverlay(),
           const OnboardingFlow(),
         ],
       ),
     );
+  }
+}
+
+class _TabBody extends ConsumerWidget {
+  const _TabBody({required this.tab});
+
+  final AppTab tab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (tab) {
+      AppTab.study => const StudyTab(),
+      AppTab.community => const CommunityTab(),
+      AppTab.leaderboard => const LeaderboardTab(),
+      AppTab.exams => const ExamsTab(),
+      AppTab.profile => const ProfileTab(),
+    };
   }
 }
 

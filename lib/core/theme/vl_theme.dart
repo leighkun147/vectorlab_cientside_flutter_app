@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'vl_colors.dart';
 
 abstract final class VlTheme {
+  static ThemeData? _cachedDark;
+
   static ThemeData dark() {
+    return _cachedDark ??= _buildDark();
+  }
+
+  static ThemeData _buildDark() {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -20,7 +25,9 @@ abstract final class VlTheme {
       ),
     );
 
-    final textTheme = GoogleFonts.outfitTextTheme(base.textTheme).apply(
+    // Use Material fonts — Outfit via google_fonts needs bundled assets or
+    // runtime fetch; both are unreliable offline / on restricted networks.
+    final textTheme = base.textTheme.apply(
       bodyColor: VlColors.text,
       displayColor: VlColors.text,
     );

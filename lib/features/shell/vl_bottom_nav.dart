@@ -7,6 +7,7 @@ import '../../core/theme/vl_colors.dart';
 import '../../models/app_tab.dart';
 import '../../state/app_controller.dart';
 
+/// Glass bottom nav with green active indicator — mirrors TMA BottomNav.
 class VlBottomNav extends ConsumerWidget {
   const VlBottomNav({super.key});
 
@@ -15,45 +16,42 @@ class VlBottomNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(appControllerProvider);
-    final hidden = app.hideBottomNav;
+    if (app.hideBottomNav) {
+      return const SizedBox.shrink();
+    }
 
-    return AnimatedSlide(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-      offset: hidden ? const Offset(0, 1.2) : Offset.zero,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
-        opacity: hidden ? 0 : 1,
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Material(
+          color: VlColors.secondaryBg.withValues(alpha: 0.85),
+          child: SafeArea(
+            top: false,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xD9121214), // glass ~85% of #121214
-                border: const Border(
-                  top: BorderSide(color: VlColors.borderStrong),
+                border: Border(
+                  top: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
                 ),
               ),
-              child: SafeArea(
-                top: false,
-                child: SizedBox(
-                  height: 64,
-                  child: Row(
-                    children: [
-                      for (final tab in _tabs)
-                        Expanded(
-                          child: _NavItem(
-                            tab: tab,
-                            active: app.activeTab == tab,
-                            vaultBadge:
-                                tab == AppTab.study ? app.vault.length : 0,
-                            onTap: () => ref
-                                .read(appControllerProvider)
-                                .setActiveTab(tab),
-                          ),
+              child: SizedBox(
+                height: 64,
+                child: Row(
+                  children: [
+                    for (final tab in _tabs)
+                      Expanded(
+                        child: _NavItem(
+                          tab: tab,
+                          active: app.activeTab == tab,
+                          vaultBadge:
+                              tab == AppTab.study ? app.vault.length : 0,
+                          onTap: () => ref
+                              .read(appControllerProvider)
+                              .setActiveTab(tab),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -79,67 +77,71 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? VlColors.accentGreen : VlColors.hint.withValues(alpha: 0.7);
+    final color = active
+        ? VlColors.accentGreen
+        : VlColors.hint.withValues(alpha: 0.70);
 
     return InkWell(
       onTap: onTap,
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (active)
-            Container(
-              width: 24,
-              height: 2,
-              margin: const EdgeInsets.only(bottom: 4),
-              decoration: BoxDecoration(
-                color: VlColors.accentGreen,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            )
-          else
-            const SizedBox(height: 6),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Icon(
-                active ? tab.activeIcon : tab.icon,
-                size: 20,
-                color: color,
-              ),
-              if (vaultBadge > 0)
-                Positioned(
-                  top: -6,
-                  right: -10,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 14),
-                    height: 14,
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: VlColors.accentRed,
-                      borderRadius: BorderRadius.circular(6),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 2,
+            width: active ? 28 : 0,
+            margin: const EdgeInsets.only(top: 0, bottom: 4),
+            decoration: BoxDecoration(
+              color: VlColors.accentGreen,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      active ? tab.activeIcon : tab.icon,
+                      size: 22,
+                      color: color,
                     ),
-                    child: Text(
-                      '$vaultBadge',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
+                    if (vaultBadge > 0)
+                      Positioned(
+                        right: -8,
+                        top: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: VlColors.accentRed,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            vaultBadge > 9 ? '9+' : '$vaultBadge',
+                            style: const TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  tab.label,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            tab.label,
-            style: TextStyle(
-              fontSize: 10,
-              letterSpacing: 0.2,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: color,
+              ],
             ),
           ),
         ],

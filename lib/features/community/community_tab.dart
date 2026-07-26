@@ -153,13 +153,13 @@ class _CommunityTabState extends ConsumerState<CommunityTab> {
 
     if (_section == _HubSection.olympiads) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: OlympiadHub(onBack: () => setState(() => _section = _HubSection.menu)),
       );
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         const Text(
           'Community Hub',

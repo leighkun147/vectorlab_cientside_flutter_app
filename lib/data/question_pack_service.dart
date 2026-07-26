@@ -115,6 +115,30 @@ class QuestionPackService {
     }
   }
 
+  Future<List<VlQuestion>> loadH2hPack(String matchId) async {
+    try {
+      final questions = await _postWorkerList('/api/get-h2h', {
+        'match_id': matchId,
+        'initData': '',
+      });
+      if (questions.isEmpty) {
+        throw PackLoadException('H2H pack empty', code: 404);
+      }
+      return questions;
+    } on PackLoadException catch (e) {
+      if (ApiConfig.allowDemoPacks &&
+          (e.code == 401 || e.code == 403 || e.code == 503 || e.code == 402)) {
+        return _loadDemoPack(subject: 'biology', chapter: matchId);
+      }
+      rethrow;
+    } catch (_) {
+      if (ApiConfig.allowDemoPacks) {
+        return _loadDemoPack(subject: 'biology', chapter: matchId);
+      }
+      rethrow;
+    }
+  }
+
   Future<List<VlQuestion>> _postWorkerList(
     String path,
     Map<String, dynamic> payload,
