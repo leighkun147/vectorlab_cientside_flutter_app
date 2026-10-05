@@ -36,15 +36,19 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     return steps;
   }
 
+  AppController? _app;
+
   @override
   void initState() {
     super.initState();
-    ref.read(appControllerProvider).pushBackHandler(_onAndroidBack);
+    _app = ref.read(appControllerProvider);
+    _app!.pushBackHandler(_onAndroidBack);
   }
 
   @override
   void dispose() {
-    ref.read(appControllerProvider).removeBackHandler(_onAndroidBack);
+    _app?.removeBackHandler(_onAndroidBack);
+    _app = null;
     _phone.dispose();
     super.dispose();
   }

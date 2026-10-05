@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -119,7 +120,7 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
   Future<void> _share({String? olympiadId}) async {
     final app = ref.read(appControllerProvider);
     if (!app.isAuthenticated) {
-      app.showToast('Sign in to share', type: ToastType.error);
+      await app.requestSignIn();
       return;
     }
     final hub = olympiadId == null || olympiadId.isEmpty;
@@ -256,10 +257,7 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
             onOpen: () {
               final app = ref.read(appControllerProvider);
               if (!app.isAuthenticated) {
-                app.showToast(
-                  'Sign in to enter a live olympiad',
-                  type: ToastType.info,
-                );
+                unawaited(app.requestSignIn());
                 return;
               }
               final oly = _active?['olympiad'] is Map

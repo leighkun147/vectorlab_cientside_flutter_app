@@ -22,6 +22,10 @@ class LearnPackService {
     _packs.authToken = token;
   }
 
+  void setWaiveCredits(bool value) {
+    _packs.waiveCredits = value;
+  }
+
   Future<List<LearnCard>> loadLearnCards({
     required int grade,
     required String subjectKey,

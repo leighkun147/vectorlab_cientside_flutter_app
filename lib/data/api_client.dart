@@ -35,8 +35,9 @@ class ApiClient {
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, String>? query,
+    bool withAuth = true,
   }) {
-    return _send('GET', path, query: query);
+    return _send('GET', path, query: query, withAuth: withAuth);
   }
 
   Future<Map<String, dynamic>> post(
@@ -170,11 +171,12 @@ class ApiClient {
   Future<Map<String, dynamic>> fetchLeaderboard({
     String grade = 'overall',
     int limit = 50,
+    bool withAuth = true,
   }) {
     return get('/api/leaderboard', query: {
       'grade': grade,
       'limit': '$limit',
-    });
+    }, withAuth: withAuth);
   }
 
   /// TMA `h2hPickGhost` — ghost + question_ids + botPlan (no h2h_matches row).

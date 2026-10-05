@@ -35,6 +35,9 @@ class AcademicPackClient {
   String? authToken;
   PackCreditGuard? creditGuard;
 
+  /// Play tester: pack fetches send no credit intent and skip the local reserve.
+  bool waiveCredits = false;
+
   /// One in-flight orchestrator pack fetch (plus UI-level gates).
   Future<void>? _inFlight;
 
@@ -52,7 +55,7 @@ class AcademicPackClient {
     final done = Completer<void>();
     _inFlight = done.future;
     try {
-      final intent = creditIntent ?? _estimate(packType);
+      final intent = waiveCredits ? 0 : (creditIntent ?? _estimate(packType));
       final guard = creditGuard;
       Future<Map<String, dynamic>> run() => _fetchPackUnlocked(
             packType: packType,

@@ -36,7 +36,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_telegramLaunching || app.telegramLoginPending) return;
 
     setState(() => _telegramLaunching = true);
-    app.beginTelegramLogin();
 
     try {
       await telegramLoginLauncher.open();
@@ -45,6 +44,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       app.showToast('Could not open login: $e', type: ToastType.error);
     } finally {
       if (mounted) setState(() => _telegramLaunching = false);
+      // The browser closed without a callback. Drop the spinner.
+      if (!app.isAuthenticated && !app.authHydrating) {
+        app.cancelTelegramLogin();
+      }
     }
   }
 
@@ -126,10 +129,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Same account as the Telegram Mini App.',
+                        Text(
+                          app.signInContinueLine ??
+                              'Same account as the Telegram Mini App.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 14,
                             height: 1.4,
                             color: VlColors.hint,
@@ -189,6 +193,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   child: const Text(
                                     'Cancel',
                                     style: TextStyle(color: VlColors.hint),
+                                  ),
+                                )
+                              : !app.guestH2hUsed && !busy
+                              ? TextButton(
+                                  onPressed: () {
+                                    ref
+                                        .read(appControllerProvider)
+                                        .enterDemoMode();
+                                  },
+                                  child: const Text(
+                                    'Look around',
+                                    style: TextStyle(
+                                      color: VlColors.hint,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 )
                               : const SizedBox(width: double.infinity),

@@ -49,7 +49,7 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
     final app = ref.read(appControllerProvider);
     final uid = app.userUid;
     if (!app.isAuthenticated || uid == null || uid.isEmpty) {
-      app.showToast('Sign in to share your profile', type: ToastType.error);
+      await app.requestSignIn();
       return;
     }
     setState(() => _sharingProfile = true);

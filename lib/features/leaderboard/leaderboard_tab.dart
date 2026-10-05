@@ -95,21 +95,6 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
   Future<void> _load({bool silent = false, bool force = false}) async {
     final app = ref.read(appControllerProvider);
 
-    if (!app.isAuthenticated) {
-      if (!mounted) return;
-      setState(() {
-        _entries = [];
-        _userRank = null;
-        _cachedAt = null;
-        _loading = false;
-        _sessionFetched = false;
-        _error = app.demoMode
-            ? 'Sign in with Telegram to see live national rankings.'
-            : 'Sign in to see live national rankings.';
-      });
-      return;
-    }
-
     // Session cache: skip network unless pull-to-refresh / force.
     if (!force && _sessionFetched && _entries.isNotEmpty && silent) {
       if (mounted) setState(() => _loading = false);
@@ -125,7 +110,11 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
 
     try {
       final api = ref.read(apiClientProvider);
-      final data = await api.fetchLeaderboard(grade: 'overall', limit: 50);
+      final data = await api.fetchLeaderboard(
+        grade: 'overall',
+        limit: 50,
+        withAuth: app.isAuthenticated,
+      );
       final list = (data['entries'] as List? ?? [])
           .whereType<Map>()
           .map((e) => LeaderboardEntry.fromJson(Map<String, dynamic>.from(e)))
@@ -284,13 +273,11 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        !authed
-                            ? 'Live board requires Telegram sign-in'
-                            : _cachedLabel != null
-                                ? 'Cached · $_cachedLabel · Tap refresh for live'
-                                : (_loading
-                                    ? 'Loading rankings…'
-                                    : 'Tap refresh for live rankings'),
+                        _cachedLabel != null
+                            ? 'Cached · $_cachedLabel · Tap refresh for live'
+                            : (_loading
+                                ? 'Loading rankings…'
+                                : 'Tap refresh for live rankings'),
                         style: const TextStyle(
                           fontSize: 12,
                           color: VlColors.hint,
@@ -300,7 +287,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
                   ),
                 ),
                 IconButton(
-                  onPressed: (!authed || _loading)
+                  onPressed: _loading
                       ? null
                       : () => _load(silent: false, force: true),
                   icon: _loading
@@ -317,9 +304,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
               ],
             ),
             const SizedBox(height: 16),
-            if (!authed)
-              _SignInPrompt(demoMode: app.demoMode)
-            else if (_loading && _entries.isEmpty)
+            if (_loading && _entries.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
                 child: Center(
@@ -428,46 +413,6 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _SignInPrompt extends StatelessWidget {
-  const _SignInPrompt({required this.demoMode});
-
-  final bool demoMode;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 8),
-      child: Column(
-        children: [
-          Icon(
-            Icons.emoji_events_outlined,
-            size: 40,
-            color: VlColors.hint.withValues(alpha: 0.6),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            demoMode
-                ? 'Demo mode has no live rankings'
-                : 'Sign in to see national rankings',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: VlColors.text,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'XP ranks come from the same Cloudflare / Upstash board as the Telegram Mini App — no dummy names.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, height: 1.4, color: VlColors.hint),
-          ),
-        ],
-      ),
     );
   }
 }

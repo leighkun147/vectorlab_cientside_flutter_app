@@ -14,6 +14,7 @@ import '../../models/app_tab.dart';
 import '../../models/question.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
+import '../study/widgets/grade_carousel.dart';
 import '../study/widgets/practice_question.dart';
 import 'h2h_local_duel.dart';
 
@@ -70,16 +71,20 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
   final _battleRev = ValueNotifier<int>(0);
   bool _battleRouteOpen = false;
 
+  AppController? _app;
+
   @override
   void initState() {
     super.initState();
     _expanded = widget.defaultExpanded;
-    ref.read(appControllerProvider).pushBackHandler(_onAndroidBack);
+    _app = ref.read(appControllerProvider);
+    _app!.pushBackHandler(_onAndroidBack);
   }
 
   @override
   void dispose() {
-    ref.read(appControllerProvider).removeBackHandler(_onAndroidBack);
+    _app?.removeBackHandler(_onAndroidBack);
+    _app = null;
     _idleLeaveTimer?.cancel();
     _tickTimer?.cancel();
     _advanceTimer?.cancel();
@@ -154,7 +159,7 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     }
     final available = app.countAvailableQuestions(
       subject: subject,
-      grade: app.userProfile.grade,
+      grade: _gradeFor(app),
       chapter: chapter,
     );
     setState(() {
@@ -193,6 +198,17 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     });
 
     if (strike >= _idleLeavePenaltyStrike) {
+      final app = ref.read(appControllerProvider);
+      if (app.isPlayTester) {
+        _idleLeaveCount = 0;
+        if (!mounted) return;
+        setState(() {
+          _phase = 'config';
+          _busy = false;
+          _declineName = null;
+        });
+        return;
+      }
       var deducted = 0;
       String? error;
       try {
@@ -251,8 +267,16 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     });
 
     final app = ref.read(appControllerProvider);
+    if (!app.isAuthenticated && app.guestH2hUsed) {
+      setState(() {
+        _busy = false;
+        _phase = 'config';
+      });
+      await app.requestSignIn();
+      return;
+    }
     final startedAt = DateTime.now();
-    final grade = app.userProfile.grade;
+    final grade = _gradeFor(app);
     final count = _questionCount.clamp(_minQ, _maxSelectable);
 
     if (!app.isAuthenticated) {
@@ -388,7 +412,7 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
         final raw = await packs.loadH2hQuestionsByIds(
           ids,
           subjectKey: _subjectKey ?? 'biology',
-          gradeHint: app.userProfile.grade,
+          gradeHint: _gradeFor(app),
         );
         unawaited(app.refreshCreditsIntoStore());
         _idleLeaveCount = 0;
@@ -402,7 +426,7 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
         final local = createLocalMatch(
           id: makeLocalMatchId(),
           ghost: ghost,
-          grade: app.userProfile.grade,
+          grade: _gradeFor(app),
           subject: _subjectKey ?? 'biology',
           chapter: _chapterName ?? '',
           questionIds: ids,
@@ -441,7 +465,12 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
       }
     }
 
-    // Unsigned demo duel
+    // One sample duel, then the login screen.
+    if (app.guestH2hUsed) {
+      if (mounted) setState(() => _busy = false);
+      await app.requestSignIn();
+      return;
+    }
     final raw = await rootBundle.loadString('assets/data/demo_questions.json');
     final data = jsonDecode(raw) as Map<String, dynamic>;
     var list = (data['questions'] as List)
@@ -454,7 +483,7 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     final local = createLocalMatch(
       id: makeLocalMatchId(),
       ghost: {'name': _rivalName, 'bot_cleverness': 'solid'},
-      grade: app.userProfile.grade,
+      grade: _gradeFor(app),
       subject: _subjectKey ?? 'biology',
       chapter: _chapterName ?? '',
       questionIds: demoIds,
@@ -475,7 +504,19 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
     });
     _battleRev.value++;
     _startTicking();
+    await app.markGuestH2hUsed();
     _openBattleScreen();
+  }
+
+  int _gradeFor(AppController app) =>
+      app.isAuthenticated ? app.userProfile.grade : app.selectedGrade;
+
+  Future<void> _leaveBattle() async {
+    final app = ref.read(appControllerProvider);
+    final guestBattle =
+        !app.isAuthenticated && (_phase == 'live' || _phase == 'result');
+    await _reset();
+    if (guestBattle) await app.requestSignIn();
   }
 
   void _openBattleScreen() {
@@ -509,9 +550,11 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
                         selected: _selected,
                         locked: _locked,
                         roundLabel: _roundLabel,
+                        signInOnExit:
+                            !ref.read(appControllerProvider).isAuthenticated,
                         onSelect: _onSelect,
                         onNext: _next,
-                        onExit: () => _reset(),
+                        onExit: () => unawaited(_leaveBattle()),
                       );
                     },
                   ),
@@ -521,6 +564,9 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
           ),
         )
         .whenComplete(() {
+          final app = ref.read(appControllerProvider);
+          final guestBattle = !app.isAuthenticated &&
+              (_phase == 'live' || _phase == 'result');
           final stillOpen = _battleRouteOpen;
           _battleRouteOpen = false;
           if (stillOpen &&
@@ -528,6 +574,7 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
               (_phase == 'live' || _phase == 'result')) {
             _reset(popRoute: false);
           }
+          if (guestBattle) unawaited(app.requestSignIn());
         });
   }
 
@@ -731,7 +778,7 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
   @override
   Widget build(BuildContext context) {
     final app = ref.watch(appControllerProvider);
-    final grade = app.userProfile.grade;
+    final grade = _gradeFor(app);
     final subjects = app.subjectsForGrade(grade);
     final chapters = _subjectKey == null
         ? const <ChapterUnit>[]
@@ -795,11 +842,11 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Head-to-Head',
                           style: TextStyle(
                             fontSize: 14,
@@ -807,10 +854,15 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
                             color: VlColors.text,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'Instant 1v1 sprint vs a matched rival in your grade',
-                          style: TextStyle(fontSize: 11, color: VlColors.hint),
+                          app.isAuthenticated
+                              ? 'Instant 1v1 sprint vs a matched rival in your grade'
+                              : 'One practice match across grades 9–12',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: VlColors.hint,
+                          ),
                         ),
                       ],
                     ),
@@ -929,7 +981,29 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
                                     ),
                                   ],
                                 )
-                              : _ConfigBody(
+                              : Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (!app.isAuthenticated &&
+                                        app.grades.isNotEmpty) ...[
+                                      GradeCarousel(
+                                        grades: app.grades,
+                                        selected: grade,
+                                        onSelect: (g) {
+                                          ref
+                                              .read(appControllerProvider)
+                                              .setSelectedGrade(g);
+                                          setState(() {
+                                            _subjectKey = null;
+                                            _chapterName = null;
+                                            _availableCount = null;
+                                          });
+                                        },
+                                      ),
+                                      const SizedBox(height: 12),
+                                    ],
+                                    _ConfigBody(
                                   subjectKey: _subjectKey,
                                   chapterName: _chapterName,
                                   questionCount: _questionCount,
@@ -954,6 +1028,8 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
                                       setState(() => _questionCount = n),
                                   onFind: _findMatch,
                                   busy: _busy,
+                                    ),
+                                  ],
                                 ),
             ),
           ],
@@ -1200,6 +1276,7 @@ class _BattleArena extends StatelessWidget {
     required this.onSelect,
     required this.onNext,
     required this.onExit,
+    this.signInOnExit = false,
   });
 
   final String phase;
@@ -1214,6 +1291,7 @@ class _BattleArena extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onNext;
   final VoidCallback onExit;
+  final bool signInOnExit;
 
   @override
   Widget build(BuildContext context) {
@@ -1239,7 +1317,9 @@ class _BattleArena extends StatelessWidget {
                       color: result ? VlColors.accentGreen : VlColors.accentRed,
                     ),
                     label: Text(
-                      result ? 'Back' : 'Forfeit',
+                      result
+                          ? (signInOnExit ? 'Sign in' : 'Back')
+                          : 'Forfeit',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1275,6 +1355,9 @@ class _BattleArena extends StatelessWidget {
                       rivalScore: rivalScore,
                       rivalName: rivalName,
                       onExit: onExit,
+                      actionLabel: signInOnExit
+                          ? 'Sign in to continue'
+                          : 'Back to hub',
                     )
                   : questions.isEmpty
                       ? const Center(
@@ -1404,6 +1487,7 @@ class _ResultBody extends StatelessWidget {
     required this.rivalScore,
     required this.rivalName,
     required this.onExit,
+    this.actionLabel = 'Back to hub',
   });
 
   final bool draw;
@@ -1412,6 +1496,7 @@ class _ResultBody extends StatelessWidget {
   final int rivalScore;
   final String rivalName;
   final VoidCallback onExit;
+  final String actionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -1444,7 +1529,7 @@ class _ResultBody extends StatelessWidget {
                 backgroundColor: VlColors.accentGreen,
                 foregroundColor: Colors.black,
               ),
-              child: const Text('Back to hub'),
+              child: Text(actionLabel),
             ),
           ],
         ),

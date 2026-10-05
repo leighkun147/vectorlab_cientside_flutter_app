@@ -30,8 +30,12 @@ class _QuizHudState extends ConsumerState<QuizHud> {
     if (_sharing) return;
     final app = ref.read(appControllerProvider);
     final d1Id = q.questionId.trim();
-    if (!app.isAuthenticated || d1Id.isEmpty) {
-      app.showToast('Sign in to share this question', type: ToastType.error);
+    if (!app.isAuthenticated) {
+      await app.requestSignIn();
+      return;
+    }
+    if (d1Id.isEmpty) {
+      app.showToast('This question cannot be shared', type: ToastType.error);
       return;
     }
     setState(() => _sharing = true);

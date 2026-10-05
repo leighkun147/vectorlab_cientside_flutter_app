@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/vl_theme.dart';
 import 'features/auth/login_screen.dart';
+import 'features/auth/sign_in_prompt.dart';
 import 'features/auth/telegram_login_launch.dart';
 import 'features/shell/app_entrance.dart';
 import 'features/shell/app_shell.dart';
@@ -253,6 +254,8 @@ class _AppRootState extends ConsumerState<_AppRoot> {
               child: const LoginScreen(),
             ),
             if (app.canEnterApp) const _ShellEnter(child: AppShell()),
+            if (app.canEnterApp && app.signInPromptOpen)
+              const SignInPromptCard(),
             const ToastOverlay(),
           ],
           if (!_entranceGone)

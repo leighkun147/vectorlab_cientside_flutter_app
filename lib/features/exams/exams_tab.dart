@@ -23,6 +23,9 @@ final examsCatalogRepositoryProvider = Provider<ExamsCatalogRepository>((ref) {
 /// Keep-alive so leaving Exams does not flash a skeleton.
 final examsCatalogProvider = FutureProvider<List<ExamGrade>>((ref) async {
   final repo = ref.watch(examsCatalogRepositoryProvider);
+  final authed = ref.watch(
+    appControllerProvider.select((app) => app.isAuthenticated),
+  );
   final stream = ref.watch(
     appControllerProvider.select((app) => app.userProfile.studyStream),
   );
@@ -30,6 +33,7 @@ final examsCatalogProvider = FutureProvider<List<ExamGrade>>((ref) async {
     appControllerProvider.select((app) => app.userProfile.grade),
   );
   await repo.load();
+  if (!authed) return repo.gradesForStream('default');
   return repo.gradesForStream(stream, profileGrade: grade);
 });
 
@@ -82,15 +86,19 @@ class _ExamsTabState extends ConsumerState<ExamsTab> {
   ExamSubject? _pastYearPending;
   String _pastYearLabel = '';
 
+  AppController? _app;
+
   @override
   void initState() {
     super.initState();
-    ref.read(appControllerProvider).pushBackHandler(_onAndroidBack);
+    _app = ref.read(appControllerProvider);
+    _app!.pushBackHandler(_onAndroidBack);
   }
 
   @override
   void dispose() {
-    ref.read(appControllerProvider).removeBackHandler(_onAndroidBack);
+    _app?.removeBackHandler(_onAndroidBack);
+    _app = null;
     _timer?.cancel();
     super.dispose();
   }
@@ -142,8 +150,12 @@ class _ExamsTabState extends ConsumerState<ExamsTab> {
 
   Future<void> _startBundle(ExamBundleInfo bundle) async {
     if (_loadingId != null) return;
-    setState(() => _loadingId = bundle.id);
     final app = ref.read(appControllerProvider);
+    if (!app.isAuthenticated) {
+      await app.requestSignIn();
+      return;
+    }
+    setState(() => _loadingId = bundle.id);
     app.setExamLoading(loading: true, label: bundle.displayTitle);
 
     try {
@@ -536,11 +548,15 @@ class _ExamsTabState extends ConsumerState<ExamsTab> {
   Future<void> _startPastYear(ExamSubject subject, String mode) async {
     final bundle = subject.bundles.isNotEmpty ? subject.bundles.first : null;
     if (bundle == null || _loadingId != null) return;
+    final app = ref.read(appControllerProvider);
+    if (!app.isAuthenticated) {
+      await app.requestSignIn();
+      return;
+    }
     setState(() {
       _pastYearPending = null;
       _loadingId = bundle.id;
     });
-    final app = ref.read(appControllerProvider);
     final label = mode == 'practice'
         ? '${subject.label} · Practice'
         : (bundle.displayTitle.isNotEmpty ? bundle.displayTitle : subject.label);

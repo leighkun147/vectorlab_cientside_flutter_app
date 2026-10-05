@@ -81,6 +81,21 @@ class AppController extends ChangeNotifier {
   bool bootstrapped = false;
   bool demoMode = false;
 
+  /// Guest already played the one sample head-to-head on this device.
+  bool guestH2hUsed = false;
+
+  /// Shown on the login screen when a guest action needs an account.
+  String? signInContinueLine;
+
+  /// Small card over the current screen. Confirming it opens the login screen.
+  bool signInPromptOpen = false;
+
+  /// Set for a fresh Play tester login so onboarding runs even if the shared row is complete.
+  bool testerOnboardingRequired = false;
+
+  static const _guestH2hPref = 'vl_guest_h2h_used';
+  static const _testerOnboardedPref = 'vl_tester_onboarded';
+
   /// True while accepting a deep-link token until profile + onboarding are decided.
   bool authHydrating = false;
 
@@ -219,6 +234,10 @@ class AppController extends ChangeNotifier {
   /// Android / system back. Never signs the user out / never reveals login.
   /// Returns true if the press was consumed (stay in app).
   bool handleAndroidBack() {
+    if (signInPromptOpen) {
+      dismissSignInPrompt();
+      return true;
+    }
     if (onboardingVisible) {
       // OnboardingFlow consumes via its own step-back when registered.
       for (var i = _backHandlers.length - 1; i >= 0; i--) {
@@ -289,6 +308,8 @@ class AppController extends ChangeNotifier {
   bool get isAuthenticated =>
       authToken != null && authToken!.isNotEmpty && !demoMode;
 
+  bool get isPlayTester => userUid == 'play_tester';
+
   /// Shell entry: signed-in or demo, and not mid login-hydration.
   bool get canEnterApp => (isAuthenticated || demoMode) && !authHydrating;
 
@@ -355,16 +376,19 @@ class AppController extends ChangeNotifier {
           }
         }
       } else {
-        // Persist demo across cold starts (not across uninstall).
         final prefs = await SharedPreferences.getInstance();
-        if (_authGeneration == gen && prefs.getString('vl_demo_mode') == '1') {
+        guestH2hUsed = prefs.getString(_guestH2hPref) == '1';
+        if (_authGeneration == gen && !guestH2hUsed) {
           demoMode = true;
           onboardingVisible = false;
           userProfile = userProfile.copyWith(
-            name: 'Demo Student',
+            name: 'Guest',
             profileComplete: true,
             isFirstTime: false,
           );
+          await prefs.setString('vl_demo_mode', '1');
+        } else if (guestH2hUsed) {
+          await prefs.remove('vl_demo_mode');
         }
         await _loadCatalogsFallback();
       }
@@ -778,8 +802,11 @@ class AppController extends ChangeNotifier {
     authToken = token;
     userUid = uid;
     demoMode = false;
+    signInContinueLine = null;
     _packs.syncAuth(token);
     _api.authToken = token;
+    _syncCreditWaiver();
+    unawaited(_clearGuestH2hLock());
   }
 
   void _applyProfileMap(Map<String, dynamic> p) {
@@ -939,7 +966,9 @@ class AppController extends ChangeNotifier {
     int estimatedCost,
     Future<Map<String, dynamic>> Function() run,
   ) async {
-    if (demoMode || !isAuthenticated || estimatedCost <= 0) return run();
+    if (demoMode || !isAuthenticated || isPlayTester || estimatedCost <= 0) {
+      return run();
+    }
     final reserved = await reserveCreditsLocally(estimatedCost);
     if (!reserved.ok) {
       if (!reserved.depleted) {
@@ -968,7 +997,7 @@ class AppController extends ChangeNotifier {
       return result;
     } catch (e) {
       releaseCreditsLocally(estimatedCost);
-      if (e is PackLoadException && e.code == 402) {
+      if (e is PackLoadException && e.code == 402 && !isPlayTester) {
         final resetAt = creditsSnapshot?['reset_at']?.toString();
         wallet.markCreditReserveDepleted(resetAt);
         await _persistWallet();
@@ -1287,9 +1316,13 @@ class AppController extends ChangeNotifier {
 
   /// TMA-aligned gate: full overlay only for new / first-time users.
   /// Returning users with gaps get a settings nudge, not the overlay.
+  /// Play tester logins always onboard, even though the shared row is pre-filled.
   Future<bool> _evaluateNeedsOnboarding({required bool isNewUser}) async {
-    // Shared Play tester row is created ready (grade 12, name Play Tester).
-    if (userUid == 'play_tester') return false;
+    if (isPlayTester) {
+      if (testerOnboardingRequired) return true;
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_testerOnboardedPref) != '1';
+    }
     final tgId =
         userProfile.telegramId?.toString() ??
         (userUid != null && userUid!.startsWith('telegram_')
@@ -1332,6 +1365,12 @@ class AppController extends ChangeNotifier {
       _evaluateNeedsOnboarding(isNewUser: isNewUser);
 
   Future<void> markOnboardedLocally() async {
+    if (isPlayTester) {
+      testerOnboardingRequired = false;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_testerOnboardedPref, '1');
+      return;
+    }
     final tgId =
         userProfile.telegramId?.toString() ??
         (userUid != null && userUid!.startsWith('telegram_')
@@ -1367,9 +1406,58 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ask with a small card. The login screen opens only after they confirm.
+  Future<void> requestSignIn() async {
+    if (signInPromptOpen) return;
+    if (!demoMode && (authToken == null || authToken!.isEmpty)) return;
+    signInPromptOpen = true;
+    notifyListeners();
+  }
+
+  void dismissSignInPrompt() {
+    if (!signInPromptOpen) return;
+    signInPromptOpen = false;
+    notifyListeners();
+  }
+
+  /// Leave the guest shell and show the login screen (Telegram and tester code).
+  Future<void> confirmSignInPrompt() async {
+    signInPromptOpen = false;
+    signInContinueLine = 'Sign in to continue';
+    demoMode = false;
+    authHydrating = false;
+    onboardingVisible = false;
+    telegramLoginPending = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('vl_demo_mode');
+    notifyListeners();
+  }
+
+  Future<void> markGuestH2hUsed() async {
+    if (guestH2hUsed) return;
+    guestH2hUsed = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_guestH2hPref, '1');
+    notifyListeners();
+  }
+
+  Future<void> _clearGuestH2hLock() async {
+    guestH2hUsed = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_guestH2hPref);
+  }
+
+  void _syncCreditWaiver() {
+    final waive = isPlayTester;
+    _packs.setWaiveCredits(waive);
+    learnPackService.setWaiveCredits(waive);
+  }
+
   Future<void> enterDemoMode({
-    String displayName = 'Demo Student',
+    String displayName = 'Guest',
   }) async {
+    if (guestH2hUsed) return;
+    signInContinueLine = null;
     // Called after a short UI delay from the login button so we are past the
     // gesture frame (sync notify mid-tap blanked Skia/CanvasKit on some GPUs).
     await _resetClientAuthState(preserveDemoPrefs: true);
@@ -1402,6 +1490,9 @@ class AppController extends ChangeNotifier {
       );
     }
 
+    testerOnboardingRequired = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_testerOnboardedPref);
     authHydrating = true;
     telegramLoginPending = false;
     notifyListeners();
@@ -1461,6 +1552,7 @@ class AppController extends ChangeNotifier {
 
     authToken = null;
     demoMode = false;
+    signInPromptOpen = false;
     telegramLoginPending = false;
     authHydrating = false;
     onboardingVisible = false;
@@ -1494,6 +1586,8 @@ class AppController extends ChangeNotifier {
     profileSyncFlashKey = null;
     wallet.resetMemory();
     _packs.syncAuth(null);
+    _packs.setWaiveCredits(false);
+    learnPackService.setWaiveCredits(false);
     _api.authToken = null;
     _packs.clearCaches();
 
@@ -1526,6 +1620,9 @@ class AppController extends ChangeNotifier {
 
     activeTab = AppTab.study;
     selectedSubject = null;
+    selectedChapter = null;
+    sheetTopic = null;
+    learnSession = null;
     studyView = StudyViewMode.subjects;
     selectedGrade = 12;
     userProfile = const UserProfile(name: 'Student', streak: 1);
@@ -1548,6 +1645,7 @@ class AppController extends ChangeNotifier {
 
   List<SubjectInfo> subjectsForGrade(int grade) {
     final all = _chapters.subjectsForGrade(grade);
+    if (!isAuthenticated) return all;
     if (!isStreamGrade(grade)) return all;
     final stream = normalizeStudyStream(userProfile.studyStream);
     if (stream == 'default') return all;
@@ -1699,6 +1797,10 @@ class AppController extends ChangeNotifier {
     bool fromPlan = false,
   }) async {
     if (sprintLoading) return;
+    if (!isAuthenticated) {
+      await requestSignIn();
+      return;
+    }
     final subjectKey = selectedSubject?.key ?? 'biology';
     final subjectLabel = SubjectMetaCatalog.of(subjectKey).label;
     _rememberPlanSession(
@@ -1746,7 +1848,7 @@ class AppController extends ChangeNotifier {
         showToast('No learning cards for this topic', type: ToastType.info);
       }
     } on PackLoadException catch (e) {
-      if (e.code == 402) {
+      if (e.code == 402 && !isPlayTester) {
         showToast(
           e.message.isNotEmpty
               ? e.message
@@ -1788,6 +1890,7 @@ class AppController extends ChangeNotifier {
     _packs.syncAuth(token);
     _api.authToken = token;
     learnPackService.syncAuth(token);
+    _syncCreditWaiver();
     notifyListeners();
   }
 
@@ -2158,6 +2261,10 @@ class AppController extends ChangeNotifier {
     bool nested = false,
   }) async {
     if (sprintLoading) return;
+    if (!isAuthenticated) {
+      await requestSignIn();
+      return;
+    }
     final subjectKey = selectedSubject?.key ?? 'biology';
     _rememberPlanSession(
       chapter: chapter,
@@ -2196,7 +2303,7 @@ class AppController extends ChangeNotifier {
         );
       }
     } on PackLoadException catch (e) {
-      if (e.code == 402) {
+      if (e.code == 402 && !isPlayTester) {
         showToast(
           e.message.isNotEmpty
               ? e.message

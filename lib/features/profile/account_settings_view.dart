@@ -697,6 +697,11 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                 borderRadius: BorderRadius.circular(12),
                 child: InkWell(
                   onTap: () async {
+                    final guest = ref.read(appControllerProvider).demoMode;
+                    if (guest) {
+                      await ref.read(appControllerProvider).requestSignIn();
+                      return;
+                    }
                     final ok = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
@@ -752,8 +757,10 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                             color: VlColors.accentBlue.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.logout_rounded,
+                          child: Icon(
+                            ref.watch(appControllerProvider).demoMode
+                                ? Icons.login_rounded
+                                : Icons.logout_rounded,
                             size: 18,
                             color: VlColors.accentBlue,
                           ),
@@ -765,7 +772,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                             children: [
                               Text(
                                 ref.watch(appControllerProvider).demoMode
-                                    ? 'Exit demo'
+                                    ? 'Sign in'
                                     : 'Sign out',
                                 style: const TextStyle(
                                   fontSize: 14,
@@ -776,7 +783,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                               const SizedBox(height: 2),
                               Text(
                                 ref.watch(appControllerProvider).demoMode
-                                    ? 'Leave demo mode on this device'
+                                    ? 'Telegram, or a tester code'
                                     : 'End your session on this device',
                                 style: const TextStyle(
                                   fontSize: 11,

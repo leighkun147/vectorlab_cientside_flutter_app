@@ -30,10 +30,16 @@ class QuestionPackService {
   final http.Client _client;
   final AcademicPackClient _packs;
   String? authToken;
+  bool waiveCredits = false;
 
   void syncAuth(String? token) {
     authToken = token;
     _packs.authToken = token;
+  }
+
+  void setWaiveCredits(bool value) {
+    waiveCredits = value;
+    _packs.waiveCredits = value;
   }
 
   void clearCaches() {
@@ -403,8 +409,10 @@ class QuestionPackService {
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
-    if (creditIntent != null && creditIntent > 0) {
-      headers['X-Credit-Intent'] = '$creditIntent';
+    final intent = waiveCredits ? 0 : creditIntent;
+    if (waiveCredits) payload['credit_intent'] = 0;
+    if (intent != null && intent > 0) {
+      headers['X-Credit-Intent'] = '$intent';
     }
 
     debugPrint(

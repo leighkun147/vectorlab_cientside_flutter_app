@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,15 +55,19 @@ class _CommunityTabState extends ConsumerState<CommunityTab> {
   static const _minQ = 5;
   static const _maxQ = 40;
 
+  AppController? _app;
+
   @override
   void initState() {
     super.initState();
-    ref.read(appControllerProvider).pushBackHandler(_onAndroidBack);
+    _app = ref.read(appControllerProvider);
+    _app!.pushBackHandler(_onAndroidBack);
   }
 
   @override
   void dispose() {
-    ref.read(appControllerProvider).removeBackHandler(_onAndroidBack);
+    _app?.removeBackHandler(_onAndroidBack);
+    _app = null;
     _joinCtrl.dispose();
     super.dispose();
   }
@@ -160,70 +163,49 @@ class _CommunityTabState extends ConsumerState<CommunityTab> {
       );
       return;
     }
-    setState(() => _creating = true);
-    final start = _resolvedStart;
-
-    if (app.isAuthenticated) {
-      try {
-        final api = ref.read(apiClientProvider);
-        final res = await api.post('/api/challenge/create', body: {
-          'subject': _createSubject,
-          'grade': _createGrade ?? app.userProfile.grade,
-          'chapter': _createChapter,
-          if (_createSubChapter != null && _createSubChapter!.isNotEmpty)
-            'subChapter': _createSubChapter,
-          'questionCount': _questionCount.clamp(_minQ, _maxSelectable),
-          'startTime': start.toUtc().toIso8601String(),
-          'duration': _durationMin,
-          'credit_intent': 0,
-        });
-        final code = (res['challenge_id'] ?? res['code'] ?? '').toString();
-        if (code.isNotEmpty) {
-          final challenge = Map<String, dynamic>.from(res);
-          challenge['challenge_id'] = code.toUpperCase();
-          setState(() {
-            _generatedCode = code.toUpperCase();
-            _activeChallenge = challenge;
-            _scheduledStart = start;
-            _view = _ChallengeView.lobby;
-          });
-          app.showToast('Battle created');
-          setState(() => _creating = false);
-          return;
-        }
-      } on ApiException catch (e) {
-        app.showToast(e.message, type: ToastType.error);
-        setState(() => _creating = false);
-        return;
-      } catch (_) {
-        setState(() => _creating = false);
-        // Fall through to demo room only when unauthenticated.
-      }
-    }
-
-    if (app.isAuthenticated) {
-      setState(() => _creating = false);
+    if (!app.isAuthenticated) {
+      await app.requestSignIn();
       return;
     }
 
-    // Demo code when unauthenticated / API unavailable
-    final code = (100000 + Random().nextInt(900000)).toString();
-    setState(() {
-      _generatedCode = code;
-      _activeChallenge = {
-        'challenge_id': code,
+    setState(() => _creating = true);
+    final start = _resolvedStart;
+
+    try {
+      final api = ref.read(apiClientProvider);
+      final res = await api.post('/api/challenge/create', body: {
         'subject': _createSubject,
         'grade': _createGrade ?? app.userProfile.grade,
         'chapter': _createChapter,
-        'questionCount': _questionCount,
-        'duration': _durationMin,
+        if (_createSubChapter != null && _createSubChapter!.isNotEmpty)
+          'subChapter': _createSubChapter,
+        'questionCount': _questionCount.clamp(_minQ, _maxSelectable),
         'startTime': start.toUtc().toIso8601String(),
-      };
-      _scheduledStart = start;
-      _view = _ChallengeView.lobby;
-      _creating = false;
-    });
-    app.showToast('Demo room created');
+        'duration': _durationMin,
+        'credit_intent': 0,
+      });
+      final code = (res['challenge_id'] ?? res['code'] ?? '').toString();
+      if (code.isNotEmpty) {
+        final challenge = Map<String, dynamic>.from(res);
+        challenge['challenge_id'] = code.toUpperCase();
+        setState(() {
+          _generatedCode = code.toUpperCase();
+          _activeChallenge = challenge;
+          _scheduledStart = start;
+          _view = _ChallengeView.lobby;
+        });
+        app.showToast('Battle created');
+        setState(() => _creating = false);
+        return;
+      }
+    } on ApiException catch (e) {
+      app.showToast(e.message, type: ToastType.error);
+      setState(() => _creating = false);
+      return;
+    } catch (_) {
+      app.showToast('Could not create the battle', type: ToastType.error);
+    }
+    if (mounted) setState(() => _creating = false);
   }
 
   Future<void> _joinBattle() async {
@@ -234,38 +216,33 @@ class _CommunityTabState extends ConsumerState<CommunityTab> {
       return;
     }
 
-    if (app.isAuthenticated) {
-      try {
-        final api = ref.read(apiClientProvider);
-        final joinRes = await api.post('/api/challenge/join', body: {
-          'challenge_id': code,
-          'credit_intent': PackCreditEstimates.challenge,
-        });
-        final challenge = Map<String, dynamic>.from(joinRes);
-        challenge['challenge_id'] =
-            (joinRes['challenge_id'] ?? code).toString().toUpperCase();
-        if (joinRes['credit'] != null || joinRes['__creditCost'] != null) {
-          unawaited(app.refreshCreditsIntoStore());
-        }
-        setState(() {
-          _generatedCode = code;
-          _activeChallenge = challenge;
-          _view = _ChallengeView.lobby;
-        });
-        app.showToast('Joined room #$code');
-        return;
-      } on ApiException catch (e) {
-        app.showToast(e.message, type: ToastType.error);
-        return;
-      }
+    if (!app.isAuthenticated) {
+      await app.requestSignIn();
+      return;
     }
 
-    setState(() {
-      _generatedCode = code;
-      _activeChallenge = {'challenge_id': code};
-      _view = _ChallengeView.lobby;
-    });
-    app.showToast('Joined demo room #$code');
+    try {
+      final api = ref.read(apiClientProvider);
+      final joinRes = await api.post('/api/challenge/join', body: {
+        'challenge_id': code,
+        'credit_intent':
+            app.isPlayTester ? 0 : PackCreditEstimates.challenge,
+      });
+      final challenge = Map<String, dynamic>.from(joinRes);
+      challenge['challenge_id'] =
+          (joinRes['challenge_id'] ?? code).toString().toUpperCase();
+      if (joinRes['credit'] != null || joinRes['__creditCost'] != null) {
+        unawaited(app.refreshCreditsIntoStore());
+      }
+      setState(() {
+        _generatedCode = code;
+        _activeChallenge = challenge;
+        _view = _ChallengeView.lobby;
+      });
+      app.showToast('Joined room #$code');
+    } on ApiException catch (e) {
+      app.showToast(e.message, type: ToastType.error);
+    }
   }
 
   List<VlQuestion> _questionsFromChallengePayload(
@@ -290,6 +267,10 @@ class _CommunityTabState extends ConsumerState<CommunityTab> {
 
   Future<void> _enterArena(String code) async {
     final app = ref.read(appControllerProvider);
+    if (!app.isAuthenticated) {
+      await app.requestSignIn();
+      return;
+    }
     final subjectKey =
         app.selectedSubject?.key ??
         _activeChallenge?['subject']?.toString() ??
@@ -644,7 +625,7 @@ class _CommunityTabState extends ConsumerState<CommunityTab> {
     if (code == null || _sharingInvite) return;
     final app = ref.read(appControllerProvider);
     if (!app.isAuthenticated) {
-      app.showToast('Sign in to share', type: ToastType.error);
+      await app.requestSignIn();
       return;
     }
     setState(() => _sharingInvite = true);

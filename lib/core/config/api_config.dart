@@ -33,11 +33,13 @@ abstract final class ApiConfig {
   /// (`play_tester_access`) and is set from the admin console.
   static const int playTesterPasswordLength = 8;
 
-  /// Hosted Telegram Login Widget. Same public host as [apiBaseUrl], so
-  /// Telegram's confirmation names vectorlabs.stream.
+  /// Hosted Telegram Login Widget. BotFather's linked domain is this
+  /// workers.dev host. vectorlabs.stream makes the widget say
+  /// "Bot domain invalid".
   static const String telegramLoginBaseUrl = String.fromEnvironment(
     'TELEGRAM_LOGIN_URL',
-    defaultValue: 'https://vectorlabs.stream',
+    defaultValue:
+        'https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev',
   );
 
   /// Hosted Telegram Login Widget page (Custom Tabs / in-app browser).
