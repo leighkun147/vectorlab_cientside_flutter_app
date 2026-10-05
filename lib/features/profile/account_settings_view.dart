@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +32,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
   String? _phoneError;
   bool _saving = false;
   bool _updatingGrade = false;
+  bool _updatingStream = false;
   bool _deleteOpen = false;
   bool _deleting = false;
   String? _deleteReason;
@@ -169,6 +172,21 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
     app.showToast('Grade $grade active');
 
     if (mounted) setState(() => _updatingGrade = false);
+  }
+
+  Future<void> _updateStream(String stream) async {
+    final app = ref.read(appControllerProvider);
+    if (_updatingStream || app.userProfile.studyStream == stream) return;
+    setState(() => _updatingStream = true);
+    app.setAccountStream(stream);
+    if (app.isAuthenticated) {
+      await app.queueProfileFields({'studyStream': stream});
+      unawaited(
+        app.flushProfileSync(force: true, reason: 'study_stream'),
+      );
+    }
+    app.showToast(stream == 'natural' ? 'Natural science' : 'Social science');
+    if (mounted) setState(() => _updatingStream = false);
   }
 
   Future<void> _deleteAccount() async {
@@ -560,6 +578,83 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
             ],
           ),
         ),
+        if (profile.grade == 11 || profile.grade == 12) ...[
+          const SizedBox(height: 8),
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _Label(
+                  icon: Icons.account_tree_outlined,
+                  text: 'Stream',
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Grade 11 and 12 only show the subjects for this stream.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: VlColors.hint,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final entry in const [
+                      ('natural', 'Natural'),
+                      ('social', 'Social'),
+                    ])
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: entry.$1 == 'natural' ? 6 : 0,
+                          ),
+                          child: Material(
+                            color: profile.studyStream == entry.$1
+                                ? VlColors.accentGreen.withValues(alpha: 0.15)
+                                : Colors.white.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              onTap: _updatingStream
+                                  ? null
+                                  : () => _updateStream(entry.$1),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: profile.studyStream == entry.$1
+                                        ? VlColors.accentGreen.withValues(
+                                            alpha: 0.3,
+                                          )
+                                        : Colors.white.withValues(alpha: 0.1),
+                                  ),
+                                ),
+                                child: Text(
+                                  entry.$2,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: profile.studyStream == entry.$1
+                                        ? VlColors.accentGreen
+                                        : VlColors.hint,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         _Card(
           borderColor: VlColors.accentRed.withValues(alpha: 0.35),

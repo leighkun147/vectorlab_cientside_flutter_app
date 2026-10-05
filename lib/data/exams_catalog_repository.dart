@@ -726,6 +726,9 @@ List<ExamGrade> filterExamCatalogByStream(
   if (normalized == 'default') return catalog;
   return [
     for (final grade in catalog)
+      if (!isStreamGrade(grade.gradeNum))
+        grade
+      else
       ExamGrade(
         key: grade.key,
         label: grade.label,

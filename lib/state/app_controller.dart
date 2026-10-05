@@ -679,6 +679,8 @@ class AppController extends ChangeNotifier {
     final isNew =
         _truthy(isNewUserHint) ||
         _truthy(boot['isNewUser']) ||
+        _truthy(boot['is_new_user']) ||
+        _truthy(boot['is_first_time']) ||
         userProfile.isFirstTime;
     final needs = await _evaluateNeedsOnboarding(isNewUser: isNew);
     await completeAuthHydration(needsOnboarding: needs);
@@ -771,7 +773,8 @@ class AppController extends ChangeNotifier {
       region: p['region']?.toString(),
       notificationsEnabled: _truthy(p['notificationsEnabled']),
       isFirstTime: _truthy(p['isFirstTime']) || _truthy(p['is_first_time']),
-      profileComplete: _truthy(p['profileComplete']),
+      profileComplete:
+          _truthy(p['profileComplete']) || _truthy(p['profile_complete']),
       creditsBalance: _creditsBalanceFromProfile(p),
       tierLevel: (p['tier_level'] ?? 'free').toString(),
       telegramId: tgId ?? fromUid ?? userProfile.telegramId,
@@ -1270,7 +1273,6 @@ class AppController extends ChangeNotifier {
     final cachedOnboarded =
         cacheKey != null && prefs.getString(cacheKey) == '1';
     final isFirstTime = userProfile.isFirstTime;
-    final serverReturning = !isNewUser && !isFirstTime;
 
     if (isNewUser || isFirstTime) {
       // New / wiped account — never trust a stale local onboarded flag.
@@ -1278,10 +1280,20 @@ class AppController extends ChangeNotifier {
       return true;
     }
 
-    if (cachedOnboarded || serverReturning || userProfile.profileComplete) {
+    if (cachedOnboarded || userProfile.profileComplete) {
       if (cacheKey != null) await prefs.setString(cacheKey, '1');
       return false;
     }
+
+    // Telegram login created a row, but the account was never set up.
+    final phone = (userProfile.phoneNumber ?? '').trim();
+    final gender = (userProfile.gender ?? '').trim();
+    final freshTelegram =
+        userUid != null &&
+        userUid!.startsWith('telegram_') &&
+        phone.isEmpty &&
+        gender.isEmpty;
+    if (freshTelegram && !cachedOnboarded) return true;
 
     // Incomplete returning profile — nudge via settings, not full overlay.
     return false;
@@ -1491,7 +1503,7 @@ class AppController extends ChangeNotifier {
   List<int> get grades => _chapters.grades();
 
   List<SubjectInfo> subjectsForSelectedGrade() =>
-      _chapters.subjectsForGrade(selectedGrade);
+      subjectsForGrade(selectedGrade);
 
   List<ChapterUnit> chaptersForSelectedSubject() {
     final subject = selectedSubject;
@@ -1502,8 +1514,16 @@ class AppController extends ChangeNotifier {
   List<ChapterUnit> chaptersFor(String subjectKey, int grade) =>
       _chapters.chaptersFor(subjectKey, grade);
 
-  List<SubjectInfo> subjectsForGrade(int grade) =>
-      _chapters.subjectsForGrade(grade);
+  List<SubjectInfo> subjectsForGrade(int grade) {
+    final all = _chapters.subjectsForGrade(grade);
+    if (!isStreamGrade(grade)) return all;
+    final stream = normalizeStudyStream(userProfile.studyStream);
+    if (stream == 'default') return all;
+    return [
+      for (final subject in all)
+        if (subjectMatchesStream(subject.key, stream)) subject,
+    ];
+  }
 
   void setActiveTab(AppTab tab) {
     if (activeTab == tab) return;
@@ -1534,6 +1554,20 @@ class AppController extends ChangeNotifier {
   void setAccountGrade(int grade) {
     userProfile = userProfile.copyWith(grade: grade);
     selectedGrade = grade;
+    selectedSubject = null;
+    selectedChapter = null;
+    sheetTopic = null;
+    learnSession = null;
+    studyView = StudyViewMode.subjects;
+    notifyListeners();
+    unawaited(loadStudyPlan());
+  }
+
+  /// Account stream for grades 11–12. Study and Exams list only that stream.
+  void setAccountStream(String stream) {
+    final next = normalizeStudyStream(stream);
+    if (next == 'default') return;
+    userProfile = userProfile.copyWith(studyStream: next);
     selectedSubject = null;
     selectedChapter = null;
     sheetTopic = null;

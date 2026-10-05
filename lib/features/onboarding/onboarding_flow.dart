@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/phone.dart';
 import '../../core/theme/vl_colors.dart';
 import '../../data/api_client.dart';
+import '../../data/exams_catalog_repository.dart';
 import '../../models/app_tab.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/vl_press_scale.dart';
+import 'plan_reveal.dart';
 
-/// Mirrors TMA `OnboardingFlow.jsx` — grade → gender → phone.
+/// Mirrors TMA onboarding: grade, stream for 11–12, gender, phone, then the plan.
 class OnboardingFlow extends ConsumerStatefulWidget {
   const OnboardingFlow({super.key});
 
@@ -21,9 +23,18 @@ class OnboardingFlow extends ConsumerStatefulWidget {
 class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   int _step = 0;
   int _grade = 12;
+  String? _stream;
   String? _gender;
   final _phone = TextEditingController();
   bool _submitting = false;
+  bool _revealing = false;
+
+  List<String> get _steps {
+    final steps = <String>['grade'];
+    if (isStreamGrade(_grade)) steps.add('stream');
+    steps.addAll(['gender', 'phone']);
+    return steps;
+  }
 
   @override
   void initState() {
@@ -42,11 +53,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     final app = ref.read(appControllerProvider);
     if (!app.onboardingVisible) return false;
     if (_submitting) return true;
+    if (_revealing) return true;
     if (_step > 0) {
       setState(() => _step -= 1);
     }
     return true;
   }
+
+  String get _current => _steps[_step.clamp(0, _steps.length - 1)];
 
   Future<void> _finish() async {
     final check = EthiopianPhone.validate09(
@@ -88,41 +102,44 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 'gender': _gender,
                 'phoneNumber': phone,
                 'notificationsEnabled': false,
+                if (isStreamGrade(_grade) && _stream != null)
+                  'studyStream': _stream,
               },
             );
         final profile = data['profile'];
         if (profile is Map) {
           app.applyProfileFromApi(Map<String, dynamic>.from(profile));
         }
-        // Permanent grade: onboarding only (plus Account settings elsewhere).
-        app.setAccountGrade(_grade);
         app.setUserProfile(
           (p) => p.copyWith(
             gender: _gender,
             phoneNumber: phone,
+            studyStream: isStreamGrade(_grade) && _stream != null
+                ? _stream
+                : p.studyStream,
             profileComplete: true,
             isFirstTime: false,
           ),
         );
+        // One plan read after grade and stream are both on the profile.
+        app.setAccountGrade(_grade);
       } else {
-        app.setAccountGrade(_grade);
         app.setUserProfile(
           (p) => p.copyWith(
             gender: _gender,
             phoneNumber: phone,
+            studyStream: isStreamGrade(_grade) && _stream != null
+                ? _stream
+                : p.studyStream,
             profileComplete: true,
             isFirstTime: false,
           ),
         );
+        app.setAccountGrade(_grade);
       }
 
-      app.setActiveTab(AppTab.study);
-      await app.finishOnboarding();
-      app.showToast(
-        app.isAuthenticated
-            ? 'You’re in — time to study'
-            : 'Welcome to VectorLab',
-      );
+      if (!mounted) return;
+      setState(() => _revealing = true);
     } on ApiException catch (e) {
       app.showToast(
         e.message.isNotEmpty ? e.message : 'Could not finish setup',
@@ -140,8 +157,40 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     final app = ref.watch(appControllerProvider);
     if (!app.onboardingVisible) return const SizedBox.shrink();
 
-    final titles = ['Your year?', 'How to call you?', 'For prizes'];
-    final eyebrows = ['Grade', 'You', 'Phone'];
+    if (_revealing) {
+      return Material(
+        color: Colors.black.withValues(alpha: 0.92),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: PlanRevealSequence(
+              grade: _grade,
+              stream: _stream,
+              onDone: () async {
+                final done = ref.read(appControllerProvider);
+                done.setActiveTab(AppTab.study);
+                await done.finishOnboarding();
+                done.showToast('You’re in — time to study');
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    final step = _current;
+    final titles = {
+      'grade': 'Your year?',
+      'stream': 'Which stream?',
+      'gender': 'How to call you?',
+      'phone': 'For prizes',
+    };
+    final eyebrows = {
+      'grade': 'Grade',
+      'stream': 'Stream',
+      'gender': 'You',
+      'phone': 'Phone',
+    };
 
     return Material(
       color: Colors.black.withValues(alpha: 0.86),
@@ -152,7 +201,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // No Skip — TMA requires onboard write so is_first_time clears.
-              if (_step > 0)
+              if (_step > 0 && !_revealing)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
@@ -166,7 +215,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 ),
               const Spacer(),
               Text(
-                eyebrows[_step],
+                eyebrows[step]!,
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -176,7 +225,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               ),
               const SizedBox(height: 8),
               Text(
-                titles[_step],
+                titles[step]!,
                 style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
@@ -188,7 +237,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 duration: const Duration(milliseconds: 200),
                 switchInCurve: Curves.easeOut,
                 switchOutCurve: Curves.easeIn,
-                child: _step == 0
+                child: step == 'grade'
                     ? Wrap(
                         key: const ValueKey('grade'),
                         spacing: 8,
@@ -198,11 +247,34 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                             _Pill(
                               label: 'Grade $g',
                               selected: _grade == g,
-                              onTap: () => setState(() => _grade = g),
+                              onTap: () => setState(() {
+                                _grade = g;
+                                if (!isStreamGrade(g)) _stream = null;
+                                if (_step >= _steps.length) {
+                                  _step = _steps.length - 1;
+                                }
+                              }),
                             ),
                         ],
                       )
-                    : _step == 1
+                    : step == 'stream'
+                    ? Column(
+                        key: const ValueKey('stream'),
+                        children: [
+                          _Pill(
+                            label: 'Natural science',
+                            selected: _stream == 'natural',
+                            onTap: () => setState(() => _stream = 'natural'),
+                          ),
+                          const SizedBox(height: 8),
+                          _Pill(
+                            label: 'Social science',
+                            selected: _stream == 'social',
+                            onTap: () => setState(() => _stream = 'social'),
+                          ),
+                        ],
+                      )
+                    : step == 'gender'
                     ? Row(
                         key: const ValueKey('gender'),
                         children: [
@@ -267,22 +339,29 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   onPressed: _submitting
                       ? null
                       : () {
-                          if (_step == 0) {
-                            setState(() => _step = 1);
-                          } else if (_step == 1) {
-                            if (_gender == null) {
-                              ref
-                                  .read(appControllerProvider)
-                                  .showToast(
-                                    'Pick an option',
-                                    type: ToastType.error,
-                                  );
-                              return;
-                            }
-                            setState(() => _step = 2);
-                          } else {
-                            _finish();
+                          if (step == 'gender' && _gender == null) {
+                            ref
+                                .read(appControllerProvider)
+                                .showToast(
+                                  'Pick an option',
+                                  type: ToastType.error,
+                                );
+                            return;
                           }
+                          if (step == 'stream' && _stream == null) {
+                            ref
+                                .read(appControllerProvider)
+                                .showToast(
+                                  'Pick natural or social',
+                                  type: ToastType.error,
+                                );
+                            return;
+                          }
+                          if (step == 'phone') {
+                            _finish();
+                            return;
+                          }
+                          setState(() => _step += 1);
                         },
                   style: FilledButton.styleFrom(
                     backgroundColor: VlColors.accentGreen,
@@ -299,8 +378,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     child: Text(
                       _submitting
                           ? 'Saving…'
-                          : _step == 2
-                          ? 'Finish'
+                          : step == 'phone'
+                          ? 'Create my plan'
                           : 'Continue',
                       key: ValueKey(_submitting ? 'saving' : _step),
                     ),

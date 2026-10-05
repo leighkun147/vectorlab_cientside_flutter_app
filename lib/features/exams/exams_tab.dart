@@ -23,12 +23,14 @@ final examsCatalogRepositoryProvider = Provider<ExamsCatalogRepository>((ref) {
 /// Keep-alive so leaving Exams does not flash a skeleton.
 final examsCatalogProvider = FutureProvider<List<ExamGrade>>((ref) async {
   final repo = ref.watch(examsCatalogRepositoryProvider);
-  await repo.load();
-  final app = ref.read(appControllerProvider);
-  return repo.gradesForStream(
-    null,
-    profileGrade: app.userProfile.grade,
+  final stream = ref.watch(
+    appControllerProvider.select((app) => app.userProfile.studyStream),
   );
+  final grade = ref.watch(
+    appControllerProvider.select((app) => app.userProfile.grade),
+  );
+  await repo.load();
+  return repo.gradesForStream(stream, profileGrade: grade);
 });
 
 Future<void> _reloadExamsCatalog(WidgetRef ref, {bool force = true}) async {
