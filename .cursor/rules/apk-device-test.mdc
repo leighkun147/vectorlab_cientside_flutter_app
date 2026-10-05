@@ -1,0 +1,43 @@
+---
+description: When user asks to test a feature, ship via APK install — never flutter run
+alwaysApply: true
+---
+
+# Device testing = APK install (not `flutter run`)
+
+When the user says things like **"lets test this feature"**, **"test on phone"**, **"install and test"**, or otherwise asks to verify on the device:
+
+## Do this (in order)
+
+1. **Build a release or debug APK** (prefer debug for fast iteration unless they ask for release):
+   ```bash
+   flutter build apk --debug \
+     --dart-define=API_URL=https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev \
+     --dart-define=WORKER_URL=https://vectorlabs-orchestrator.vectorlabs-dev.workers.dev \
+     --dart-define=ALLOW_DEMO_PACKS=true
+   ```
+2. **Delete any previous local APK artifact** for this app if it exists (e.g. under `build/app/outputs/flutter-apk/` older copies, or a known drop path like `~/Downloads/vectorlab*.apk`) before/after replacing with the new build output.
+3. **Uninstall the existing app on the phone** if installed:
+   ```bash
+   adb uninstall com.vectorlabs.vectorlab
+   ```
+4. **Install the new APK**:
+   ```bash
+   adb install -r build/app/outputs/flutter-apk/app-debug.apk
+   ```
+5. **Launch it** with the main activity if possible:
+   ```bash
+   adb shell am start -n com.vectorlabs.vectorlab/.MainActivity
+   ```
+6. Tell the user: **new APK installed** (and that it was opened, or they can open it).
+
+## Do not
+
+- Do **not** use `flutter run` for these test requests.
+- Do **not** leave the old app on the device alongside the new build — uninstall first.
+- Do **not** `pkill -f "flutter run"` in a way that kills the current shell command line.
+
+## Notes
+
+- Target the connected device (`adb devices`); use the SM M135FU serial when multiple devices are attached.
+- Package id today: `com.vectorlabs.vectorlab` (permanent after the first Play upload).

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Keep SharedPreferences (auth JWT mirror) in Auto Backup so a reinstall can
+  restore the session. Exclude flutter_secure_storage EncryptedSharedPreferences
+  — Keystore keys are wiped on uninstall and restoring them causes decrypt errors.
+-->
+<full-backup-content>
+    <include domain="sharedpref" path="."/>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureStorage"/>
+</full-backup-content>

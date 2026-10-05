@@ -4,11 +4,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/vl_colors.dart';
 import '../../data/api_client.dart';
+import '../../data/telegram_share.dart';
 import '../../models/study_models.dart';
+import '../../models/user_profile.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/credit_usage_bar.dart';
 import 'account_settings_view.dart';
 import 'saved_mistakes_library.dart';
+import 'study_plan_view.dart';
 
 const _supportBotUrl = 'https://t.me/Vectorlabs_admin_bot';
 
@@ -23,16 +26,16 @@ class ProfileTab extends ConsumerStatefulWidget {
 class _ProfileTabState extends ConsumerState<ProfileTab> {
   bool _editingName = false;
   bool _savingName = false;
-  bool _syncing = false;
-  Map<String, dynamic>? _credits;
+  bool _sharingProfile = false;
+  AchievementBadge? _expandedBadge;
   late final TextEditingController _nameCtrl;
 
   @override
   void initState() {
     super.initState();
-    final name = ref.read(appControllerProvider).userProfile.name;
+    final app = ref.read(appControllerProvider);
+    final name = app.userProfile.name;
     _nameCtrl = TextEditingController(text: name);
-    Future.microtask(_refreshCredits);
   }
 
   @override
@@ -41,22 +44,40 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
     super.dispose();
   }
 
-  Future<void> _refreshCredits() async {
+  Future<void> _shareProfile() async {
+    if (_sharingProfile) return;
     final app = ref.read(appControllerProvider);
-    if (!app.isAuthenticated) return;
+    final uid = app.userUid;
+    if (!app.isAuthenticated || uid == null || uid.isEmpty) {
+      app.showToast('Sign in to share your profile', type: ToastType.error);
+      return;
+    }
+    setState(() => _sharingProfile = true);
     try {
-      final data = await ref.read(apiClientProvider).fetchCredits();
-      if (!mounted) return;
-      setState(() => _credits = data);
-      app.setUserProfile(
-        (p) => p.copyWith(
-          creditsBalance:
-              int.tryParse('${data['credits_balance'] ?? p.creditsBalance}') ??
-                  p.creditsBalance,
-          tierLevel: (data['tier_level'] ?? p.tierLevel).toString(),
-        ),
+      final card = await ref.read(apiClientProvider).createProfileShareCard(uid);
+      await openWorkerTelegramShare(
+        card,
+        fallbackText: 'Check out my VectorLab profile and achievements',
       );
-    } catch (_) {}
+      app.showToast('Link share opened');
+    } catch (e) {
+      try {
+        await openTelegramUrl(
+          telegramShareSheetUrl(
+            miniAppStartLink('profile_$uid'),
+            'Check out my VectorLab profile and achievements',
+          ),
+        );
+        app.showToast('Link share opened');
+      } catch (_) {
+        app.showToast(
+          e is ApiException ? e.message : 'Could not open Telegram share',
+          type: ToastType.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharingProfile = false);
+    }
   }
 
   Future<void> _saveName() async {
@@ -70,52 +91,14 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
     }
     setState(() => _savingName = true);
     try {
-      final data =
-          await ref.read(apiClientProvider).updateProfile({'name': next});
-      final profile = data['profile'];
-      if (profile is Map) {
-        app.applyProfileFromApi(Map<String, dynamic>.from(profile));
-      } else {
-        app.setUserProfile((p) => p.copyWith(name: next));
-      }
+      app.setUserProfile((p) => p.copyWith(name: next));
+      await app.queueProfileFields({'name': next});
       if (mounted) setState(() => _editingName = false);
       app.showToast('Name updated');
-    } on ApiException catch (e) {
-      app.showToast(e.message, type: ToastType.error);
     } catch (_) {
       app.showToast('Could not update your name right now', type: ToastType.error);
     } finally {
       if (mounted) setState(() => _savingName = false);
-    }
-  }
-
-  Future<void> _syncWithServer() async {
-    final app = ref.read(appControllerProvider);
-    if (!app.isAuthenticated) {
-      app.showToast('Sign in to sync with the server', type: ToastType.error);
-      return;
-    }
-    setState(() => _syncing = true);
-    try {
-      final flushed = await app.flushPendingSessionsPublic(silent: true);
-      if (!flushed) {
-        app.showToast('Still offline — sessions saved locally',
-            type: ToastType.error);
-        return;
-      }
-      final profileData = await ref.read(apiClientProvider).fetchProfile();
-      final profile = profileData['profile'];
-      if (profile is Map) {
-        app.applyProfileFromApi(Map<String, dynamic>.from(profile));
-      }
-      await _refreshCredits();
-      app.showToast('Profile synced · nothing pending');
-    } on ApiException catch (e) {
-      app.showToast(e.message, type: ToastType.error);
-    } catch (_) {
-      app.showToast('Could not reach server', type: ToastType.error);
-    } finally {
-      if (mounted) setState(() => _syncing = false);
     }
   }
 
@@ -159,6 +142,10 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
       );
     }
 
+    if (app.profileStudyPlanFocus) {
+      return const StudyPlanScreen();
+    }
+
     final libraryCount = app.vault.length + app.savedQuestions.length;
     final sprintsValue = profile.sprints;
     final tgId = profile.telegramId ??
@@ -168,7 +155,11 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
     final uname = profile.telegramUsername;
     final gender = profile.gender;
 
-    return ListView(
+    final badges = profile.achievements;
+
+    return Stack(
+      children: [
+        ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       children: [
         // ── Hero (TMA) ──────────────────────────────────────────
@@ -309,6 +300,17 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
                         style: TextStyle(fontSize: 10),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: _sharingProfile ? null : _shareProfile,
+                      child: Icon(
+                        Icons.ios_share,
+                        size: 16,
+                        color: _sharingProfile
+                            ? VlColors.hint
+                            : VlColors.accentGreen,
+                      ),
+                    ),
                   ],
                 ),
               if (uname != null && uname.isNotEmpty) ...[
@@ -351,9 +353,29 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
                   ),
                 ),
               ],
-              if (_credits != null) ...[
+              const SizedBox(height: 12),
+              if (badges.isEmpty)
+                const Text(
+                  'No achievements yet — keep practicing',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 10, color: VlColors.hint),
+                )
+              else
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final badge in badges)
+                      _AchievementChip(
+                        badge: badge,
+                        onTap: () => setState(() => _expandedBadge = badge),
+                      ),
+                  ],
+                ),
+              if (app.displayCredits != null) ...[
                 const SizedBox(height: 12),
-                CreditUsageBar(credits: _credits!),
+                CreditUsageBar(credits: app.displayCredits!),
               ],
               const SizedBox(height: 10),
               Wrap(
@@ -404,12 +426,6 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
               color: VlColors.accentOrange,
             ),
             _StatCell(
-              icon: Icons.track_changes,
-              value: '${profile.accuracy}%',
-              label: 'Accuracy',
-              color: VlColors.accentBlue,
-            ),
-            _StatCell(
               icon: Icons.menu_book_outlined,
               value: '$sprintsValue',
               label: 'Sprints',
@@ -418,17 +434,9 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
           ],
         ),
         const SizedBox(height: 20),
+        const StudyPlanEntryCard(),
 
-        // ── Action rows (TMA order — no chevron, no Sign out) ───
-        _ActionRow(
-          icon: Icons.sync,
-          iconColor: VlColors.accentGreen,
-          title: 'Sync with Server',
-          subtitle: _syncing
-              ? 'Syncing…'
-              : 'Flush offline sessions · refresh profile & credits',
-          onTap: _syncing ? null : _syncWithServer,
-        ),
+        // ── Action rows (TMA order — no Sync card, no chevron, no Sign out) ───
         _ActionRow(
           icon: Icons.bookmark,
           iconColor: VlColors.accentBlue,
@@ -446,6 +454,13 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
           title: 'Help & Support',
           onTap: _openSupport,
         ),
+        _ActionRow(
+          icon: Icons.flag_outlined,
+          iconColor: VlColors.accentRed,
+          title: 'Report a player',
+          subtitle: 'Opens the support bot so we can review abuse',
+          onTap: _openSupport,
+        ),
         const _ActionRow(
           icon: Icons.description_outlined,
           iconColor: VlColors.hint,
@@ -460,6 +475,13 @@ class _ProfileTabState extends ConsumerState<ProfileTab> {
           onTap: () =>
               ref.read(appControllerProvider).setProfileSettingsFocus(true),
         ),
+      ],
+        ),
+        if (_expandedBadge != null)
+          _AchievementLightbox(
+            badge: _expandedBadge!,
+            onClose: () => setState(() => _expandedBadge = null),
+          ),
       ],
     );
   }
@@ -630,6 +652,178 @@ class _ActionRow extends StatelessWidget {
                       ),
                     ),
                   ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AchievementChip extends StatelessWidget {
+  const _AchievementChip({required this.badge, required this.onTap});
+
+  final AchievementBadge badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final repeat = badge.timesUnlocked > 1 ? 'x${badge.timesUnlocked}' : '';
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 28,
+        height: 28,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.black.withValues(alpha: 0.2),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              badge.assetPath,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.emoji_events,
+                size: 14,
+                color: VlColors.accentGreen,
+              ),
+            ),
+            if (repeat.isNotEmpty)
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Container(
+                  margin: const EdgeInsets.all(1),
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    repeat,
+                    style: const TextStyle(
+                      fontSize: 8,
+                      height: 1.2,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AchievementLightbox extends StatelessWidget {
+  const _AchievementLightbox({required this.badge, required this.onClose});
+
+  final AchievementBadge badge;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final repeat = badge.timesUnlocked > 1 ? 'x${badge.timesUnlocked}' : '';
+    return Positioned.fill(
+      child: GestureDetector(
+        onTap: onClose,
+        child: ColoredBox(
+          color: Colors.black.withValues(alpha: 0.7),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () {},
+                  child: Container(
+                    width: 220,
+                    height: 220,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.black.withValues(alpha: 0.3),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        width: 2,
+                      ),
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          badge.assetPath,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.emoji_events,
+                            size: 72,
+                            color: VlColors.accentGreen,
+                          ),
+                        ),
+                        if (repeat.isNotEmpty)
+                          Align(
+                            alignment: Alignment.bottomLeft,
+                            child: Container(
+                              margin: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.75),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                repeat,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  badge.title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+                if (badge.description.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Text(
+                      badge.description,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  'Tap outside the badge to close',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.white.withValues(alpha: 0.45),
+                  ),
+                ),
               ],
             ),
           ),

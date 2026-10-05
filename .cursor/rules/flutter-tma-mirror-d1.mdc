@@ -1,0 +1,45 @@
+---
+description: Flutter mirrors TMA only — never create new D1 tables or Flutter-only schema
+alwaysApply: true
+---
+
+# Flutter = TMA mirror (shared D1 only)
+
+This app is the **Flutter client mirror** of **vectorlab-tma**. It talks to the same Cloudflare Workers and the same D1 database.
+
+## Auth + boot (TMA parity)
+
+| Client | Identity | Hydrate |
+|--------|----------|---------|
+| TMA | WebApp `initData` → `POST /api/boot` | One JOIN: user + `boot_config` → memory |
+| Flutter | Login Widget → JWT → `GET /api/boot` (Bearer) | Same JOIN / same payload shape |
+
+`users.uid` = `telegram_{numericId}`. Do not invent parallel auth or config tables.
+
+## Hard rules
+
+- **Do not** invent Flutter-only product tables, columns, or migrations in D1.
+- **Do not** ask the Worker to create schema that the TMA does not already use.
+- New persistence needs → reuse existing tables/JSON columns/APIs the TMA already uses, or stay local on device.
+- Auth, credits, profile, challenges, H2H, olympiads, sessions → existing Worker routes only.
+
+## Current D1 tables (17) — migrate `vectorlab-backend-cloudflare` only via shared TMA work
+
+| Table | Role |
+|-------|------|
+| `users` | Profile, credits, streaks, JSON histories |
+| `questions` | Question bank metadata + content |
+| `challenges` | Challenge rooms |
+| `challenge_participants` | Challenge joiners |
+| `olympiads` | Olympiad events + embedded ranking/submissions JSON |
+| `achievements` / `user_achievements` | Achievement catalog + unlocks |
+| `study_plans` | Curriculum study plans |
+| `boot_config` | Chapters / costs / curriculum singleton |
+| `credit_welcome_policy` / `credit_deposit_offer` | Credit offers |
+| `payment_receipts` / `support_complaints` | Payments & support |
+| `admin_users` / `system_config` / `ui_config_versions` | Admin / config |
+| `schema_migrations` | Migration bookkeeping |
+
+Dropped (do **not** resurrect for Flutter): `auth_sessions`, `completed_sessions`, `h2h_matches`, `h2h_round_results`, `olympiad_submissions`, `olympiad_historical_leaderboards`, `olympiad_grades`, `challenge_rankings`, `blocked_users`, `credit_identities`, `universal_activity_logs`, etc.
+
+Schema source of truth: `vectorlab-backend-cloudflare/migrations/` (shared with TMA).

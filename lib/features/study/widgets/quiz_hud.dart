@@ -1,10 +1,14 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/vl_colors.dart';
+import '../../../data/api_client.dart';
+import '../../../data/telegram_share.dart';
 import '../../../models/question.dart';
+import '../../../models/study_models.dart';
 import '../../../state/app_controller.dart';
 import 'practice_question.dart';
 
@@ -20,6 +24,45 @@ class QuizHud extends ConsumerStatefulWidget {
 
 class _QuizHudState extends ConsumerState<QuizHud> {
   late DateTime _questionStarted;
+  bool _sharing = false;
+
+  Future<void> _shareQuestion(VlQuestion q) async {
+    if (_sharing) return;
+    final app = ref.read(appControllerProvider);
+    final d1Id = q.questionId.trim();
+    if (!app.isAuthenticated || d1Id.isEmpty) {
+      app.showToast('Sign in to share this question', type: ToastType.error);
+      return;
+    }
+    setState(() => _sharing = true);
+    final topic = q.topic;
+    try {
+      final card = await ref.read(apiClientProvider).createQuestionShareCard({
+        'questionId': d1Id,
+        'topic': topic,
+        'subject': q.subject,
+        'chapter': q.chapter,
+        'subChapter': q.subChapter,
+        'grade': q.grade ?? app.userProfile.grade,
+        'ownerName': app.userProfile.name,
+        'question': {
+          'id': d1Id,
+          'question_id_on_db': d1Id,
+        },
+      });
+      await openWorkerTelegramShare(
+        card,
+        fallbackText: 'A VectorLab question',
+      );
+    } catch (e) {
+      app.showToast(
+        e is ApiException ? e.message : 'Could not share this question',
+        type: ToastType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
 
   @override
   void initState() {
@@ -114,6 +157,15 @@ class _QuizHudState extends ConsumerState<QuizHud> {
                       ),
                     ),
                   ],
+                  IconButton(
+                    tooltip: 'Share question',
+                    onPressed: _sharing ? null : () => _shareQuestion(q),
+                    icon: Icon(
+                      Icons.ios_share,
+                      size: 18,
+                      color: _sharing ? VlColors.hint : VlColors.accentBlue,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -134,6 +186,9 @@ class _QuizHudState extends ConsumerState<QuizHud> {
             ),
           ),
         ),
+        if (app.quizType == QuizType.battle &&
+            (app.activeChallengeCode ?? '').isNotEmpty)
+          _ChallengeCodeStrip(code: app.activeChallengeCode!),
         // Action bar
         Container(
           color: VlColors.background,
@@ -207,6 +262,51 @@ class _QuizHudState extends ConsumerState<QuizHud> {
       subject: q.subject,
       selectedIndex: idx,
       correctIndex: q.correctAnswerIndex,
+    );
+  }
+}
+
+class _ChallengeCodeStrip extends ConsumerWidget {
+  const _ChallengeCodeStrip({required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: VlColors.accentBlue.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: () async {
+            await Clipboard.setData(ClipboardData(text: code));
+            ref.read(appControllerProvider).showToast('Challenge code copied');
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                const Icon(Icons.tag, size: 14, color: VlColors.accentBlue),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Code $code · tap to copy & challenge friends',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: VlColors.text,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(Icons.copy, size: 14, color: VlColors.accentBlue),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

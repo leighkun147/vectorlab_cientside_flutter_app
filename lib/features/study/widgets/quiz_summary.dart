@@ -116,8 +116,10 @@ class QuizSummary extends ConsumerWidget {
           width: double.infinity,
           child: FilledButton(
             onPressed: () {
-              ref.read(appControllerProvider).endQuiz();
-              ref.read(appControllerProvider).showToast('Ready for another session');
+              final ctrl = ref.read(appControllerProvider);
+              ctrl.dismissPlanSession();
+              ctrl.endQuiz();
+              ctrl.showToast('Ready for another session');
             },
             style: FilledButton.styleFrom(
               backgroundColor: VlColors.accentGreen,
@@ -134,6 +136,26 @@ class QuizSummary extends ConsumerWidget {
             child: const Text('Back to Study'),
           ),
         ),
+        if (app.studySessionFromPlan) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  ref.read(appControllerProvider).returnToStudyPlan(),
+              icon: const Icon(Icons.map_outlined, size: 16),
+              label: const Text('Back to plans'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: VlColors.text,
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

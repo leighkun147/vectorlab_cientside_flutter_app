@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/vl_colors.dart';
 import '../../../models/question.dart';
+import '../../study/widgets/md_latex_text.dart';
 
 /// Mirrors TMA `ExamQuestion.jsx` — select only, no reveal / explanation.
 class ExamQuestionCard extends StatelessWidget {
@@ -36,6 +37,8 @@ class ExamQuestionCard extends StatelessWidget {
               if (question.topic.isNotEmpty)
                 Text(
                   question.topic.toUpperCase(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -44,7 +47,7 @@ class ExamQuestionCard extends StatelessWidget {
                   ),
                 ),
               if (question.topic.isNotEmpty) const SizedBox(height: 8),
-              Text(
+              MdLatexText(
                 question.question,
                 style: const TextStyle(
                   fontSize: 14,
@@ -89,6 +92,11 @@ class _ExamOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      color: selected ? VlColors.accentBlue : VlColors.text,
+    );
     return Material(
       color: selected
           ? VlColors.accentBlue.withValues(alpha: 0.15)
@@ -131,14 +139,7 @@ class _ExamOption extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: selected ? VlColors.accentBlue : VlColors.text,
-                  ),
-                ),
+                child: MdLatexText(label, style: style, inline: true),
               ),
             ],
           ),

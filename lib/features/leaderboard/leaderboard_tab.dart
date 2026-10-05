@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/vl_colors.dart';
+import '../../models/app_tab.dart';
 import '../../data/api_client.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
@@ -25,21 +26,42 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
   bool _loading = true;
   String? _error;
   bool _bootstrapped = false;
+  /// In-memory: once fetched this session, skip network until pull-to-refresh.
+  bool _sessionFetched = false;
+  String? _scopedForUid;
 
-  static const _cacheKey = 'vl_leaderboard_overall_v2';
+  static const _cacheBase = 'vl_leaderboard_overall_v2';
+
+  String _cacheKeyFor(AppController app) {
+    final tg = app.userProfile.telegramId?.toString();
+    final uid = app.userUid;
+    final scope = (tg != null && tg.isNotEmpty)
+        ? tg
+        : (uid != null && uid.isNotEmpty ? uid : 'anon');
+    return '${_cacheBase}_$scope';
+  }
 
   @override
   void initState() {
     super.initState();
+  }
+
+  void _armWhenVisible(AppController app) {
+    if (_bootstrapped || app.activeTab != AppTab.leaderboard) return;
+    _bootstrapped = true;
     Future.microtask(_bootstrap);
   }
 
   Future<void> _bootstrap() async {
+    final app = ref.read(appControllerProvider);
     final prefs = await SharedPreferences.getInstance();
-    // Drop legacy demo cache so fake names never resurface.
+    // Drop legacy unscoped / demo caches so fake names never resurface.
     await prefs.remove('vl_leaderboard_cache_v1');
+    await prefs.remove('vl_leaderboard_overall_v2');
 
-    final raw = prefs.getString(_cacheKey);
+    final key = _cacheKeyFor(app);
+    _scopedForUid = key;
+    final raw = prefs.getString(key);
     var hadCache = false;
     if (raw != null) {
       try {
@@ -50,6 +72,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
             .toList();
         if (list.isNotEmpty && mounted) {
           hadCache = true;
+          _sessionFetched = true;
           setState(() {
             _entries = list;
             _userRank = int.tryParse('${data['userRank']}');
@@ -61,7 +84,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
     }
 
     _bootstrapped = true;
-    // TMA: cache hit → show local only; miss → fetch once.
+    // TMA: cache hit → show local only; miss → fetch once per session.
     if (!hadCache) {
       await _load(silent: true);
     } else {
@@ -69,7 +92,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
     }
   }
 
-  Future<void> _load({bool silent = false}) async {
+  Future<void> _load({bool silent = false, bool force = false}) async {
     final app = ref.read(appControllerProvider);
 
     if (!app.isAuthenticated) {
@@ -79,10 +102,17 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
         _userRank = null;
         _cachedAt = null;
         _loading = false;
+        _sessionFetched = false;
         _error = app.demoMode
             ? 'Sign in with Telegram to see live national rankings.'
             : 'Sign in to see live national rankings.';
       });
+      return;
+    }
+
+    // Session cache: skip network unless pull-to-refresh / force.
+    if (!force && _sessionFetched && _entries.isNotEmpty && silent) {
+      if (mounted) setState(() => _loading = false);
       return;
     }
 
@@ -101,7 +131,8 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
           .map((e) => LeaderboardEntry.fromJson(Map<String, dynamic>.from(e)))
           .toList();
       final rank = int.tryParse('${data['userRank'] ?? data['my_rank']}');
-      await _persist(list, userRank: rank);
+      await _persist(app, list, userRank: rank);
+      _sessionFetched = true;
 
       if (!silent) {
         try {
@@ -145,10 +176,16 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
     }
   }
 
-  Future<void> _persist(List<LeaderboardEntry> list, {int? userRank}) async {
+  Future<void> _persist(
+    AppController app,
+    List<LeaderboardEntry> list, {
+    int? userRank,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
+    final key = _cacheKeyFor(app);
+    _scopedForUid = key;
     await prefs.setString(
-      _cacheKey,
+      key,
       jsonEncode({
         'entries': [
           for (final e in list)
@@ -194,6 +231,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
   @override
   Widget build(BuildContext context) {
     final app = ref.watch(appControllerProvider);
+    _armWhenVisible(app);
     final profile = app.userProfile;
     final displayName = profile.name.isEmpty ? 'You' : profile.name;
     final authed = app.isAuthenticated;
@@ -203,8 +241,10 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
       if (!_bootstrapped) return;
       final was = prev?.isAuthenticated ?? false;
       final now = next.isAuthenticated;
-      if (was != now) {
-        Future.microtask(() => _load(silent: true));
+      final nextKey = _cacheKeyFor(next);
+      if (was != now || (now && nextKey != _scopedForUid)) {
+        _sessionFetched = false;
+        Future.microtask(() => _load(silent: true, force: true));
       }
     });
 
@@ -262,7 +302,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
                 IconButton(
                   onPressed: (!authed || _loading)
                       ? null
-                      : () => _load(silent: false),
+                      : () => _load(silent: false, force: true),
                   icon: _loading
                       ? const SizedBox(
                           width: 20,
@@ -301,7 +341,7 @@ class _LeaderboardTabState extends ConsumerState<LeaderboardTab> {
                     ),
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: () => _load(silent: false),
+                      onPressed: () => _load(silent: false, force: true),
                       child: const Text('Retry'),
                     ),
                   ],

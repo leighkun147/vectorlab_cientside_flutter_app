@@ -4,7 +4,7 @@
 > `vectorlab--telegram/client-side code/` (vectorlab-tma).  
 > Implementation target: this repo (`vectorlab_cientside_flutter_app`).
 
-**Last updated:** 2026-07-26  
+**Last updated:** 2026-09-10  
 **Parity rule:** Flutter must be the same app — look, flows, APIs, write policy. A feature is “ported” only when its checklist rows are done.
 
 ---
@@ -109,7 +109,7 @@ See also root `TELEGRAM_AUTH_OPTIONS.md`.
 | Offline session queue | `data/session_pending_queue.dart` | Done |
 | Exams `get-bundle` | `question_pack_service.loadExamBundle` | Done (Worker + demo) |
 | Challenge lobby → battle pack | Community `_enterArena` | Done (Worker + demo) |
-| Live H2H | `head_to_head_hub.dart` | Done (existing `/api/h2h/*` + demo) |
+| Live H2H | `head_to_head_hub.dart` + `h2h_local_duel.dart` | Done (`pick-ghost` → `questions-by-ids` → local duel) |
 | Live olympiad exam (no keys) | `olympiad_exam_view.dart` | Done (existing olympiad APIs) |
 | Olympiad crash resume | — | Pending |
 | Deep link `match_` / `challengeId_` | — | Pending |
@@ -126,29 +126,47 @@ See also root `TELEGRAM_AUTH_OPTIONS.md`.
 
 ### Navigation
 
-1. Grade carousel → Subject grid (2-col, 132px cards)
-2. Chapters accordion → topic tap
-3. Pack load overlay → Quiz HUD → Summary ring
+1. Grade carousel → Subject grid (2-col)
+2. **Chapter grid** → **Chapter roadmap** (SVG mural + nodes / electron hubs)
+3. Topic action sheet → **Practice** (quiz) or **Learn** (learning cards)
+4. Pack load overlay → Quiz HUD / LearnCardViewer → Summary ring
 
 ### State (mirrors Zustand quiz slice)
 
-`sessionId`, `sessionAnswerLog`, `quizQuestions`, `quizSessionLength`, `quizCurrentIndex`, `quizSelectedOption`, `quizIsLocked`, `quizScore` (+10 correct), `quizCorrectCount` / `Wrong`, `quizTotalTime`, `vault` (max 50)
+`sessionId`, `sessionAnswerLog`, `quizQuestions`, `quizSessionLength`, `quizCurrentIndex`, `quizSelectedOption`, `quizIsLocked`, `quizScore` (+10 correct), `quizCorrectCount` / `Wrong`, `quizTotalTime`, `vault` (max 50), `selectedChapter`, `sheetTopic`, `learnSession`, `learnedByChapter`
 
 ### Pack loading
 
-- Production: `POST {WORKER_URL}/api/get-pack` with Bearer JWT (+ empty `initData` for Flutter)
-- Dev fallback: `ALLOW_DEMO_PACKS=true` (default) loads `assets/data/demo_questions.json` when Worker returns 401/403/503
+- Practice: `POST {WORKER_URL}/api/get-pack` `packType: study`
+- Learn: `POST {WORKER_URL}/api/get-pack` `packType: learn` → `LearnCardViewer`
+- Dev fallback: `ALLOW_DEMO_PACKS=true` loads `assets/data/demo_questions.json` when Worker returns 401/403/503
+
+### Boot hydrate (one read — TMA parity)
+
+`GET /api/boot` (Bearer) loads into memory in one shot:
+
+| Boot field | Flutter store |
+|------------|---------------|
+| `uiConfigs.chapters` | `ChaptersRepository` (+ Study / Challenge / H2H chapter lists) |
+| `uiConfigs.exams` / `exams_catalog` | `ExamsCatalogRepository` |
+| `question_bank_counts` (also `uiConfigs.question_counts`) | `AppController.questionBankCounts` |
+| profile, credits, economy, curriculum | `AppController` fields |
+
+Challenge + H2H **available question counts** use `countAvailableFromBank` on the boot JSON (**0 D1** while configuring) — same as TMA `questionBankCounts.js`.
 
 ### Write policy (Study)
 
-- **Never** write XP per tap
+- **Never** write XP per tap (learn awards XP in memory via `awardLearnXp`)
 - At summary: `POST /api/session/complete` with aggregated payload
 - Offline: queue → `POST /api/session/complete-batch` (flush on bootstrap when authed)
 
 | Piece | Flutter path | Status |
 |-------|--------------|--------|
-| Grade / subjects / chapters | `study_tab.dart`, widgets | Done (visual) |
-| Chapter accordion | `chapter_accordion.dart` | Done |
+| Grade / subjects / chapters | `study_tab.dart`, widgets | Done |
+| Chapter grid + roadmap SVGs | `chapter_grid.dart`, `chapter_roadmap.dart`, `assets/roadmap/` | Done |
+| Topic Practice / Learn sheet | `topic_action_sheet.dart` | Done |
+| Learning cards | `learn_card_viewer.dart`, `learn_pack_service.dart` | Done |
+| Chapter accordion (legacy) | `chapter_accordion.dart` | Kept |
 | Pack overlay | `pack_loading_overlay.dart` | Done |
 | Practice question | `practice_question.dart` | Done |
 | Quiz HUD | `quiz_hud.dart` | Done |
@@ -157,6 +175,17 @@ See also root `TELEGRAM_AUTH_OPTIONS.md`.
 | Pack service | `question_pack_service.dart` | Done (Worker + demo) |
 | Session sync to CF | `finishStudySession` → `/api/session/complete` | Done when authenticated |
 | Mistake vault library UI | Profile library | Done |
+| Stickers / emoji / achievements assets | `assets/stickers/`, `assets/emoji/`, `assets/achievements/`, `assets/images/` | Done |
+
+### Exams catalog (v2)
+
+| Piece | Flutter path | Status |
+|-------|--------------|--------|
+| `model_exams_structure` v2 parse | `exams_catalog_repository.dart` (`parseExamCatalog`) | Done |
+| Grade → section → subject → bundles UI | `exams_tab.dart` | Done |
+| Timed exam + review | `exams_tab.dart` session views | Done |
+
+**Last updated:** 2026-09-10
 
 ---
 
@@ -189,12 +218,9 @@ Auth header: `Authorization: Bearer <token>`
 | POST | `/api/olympiad/start-ack` | Start |
 | POST | `/api/olympiad/submit` | Finish |
 | POST | `/api/olympiad/submit-backup` | Offline grace |
-| POST | `/api/h2h/matchmake` | H2H |
-| POST | `/api/h2h/:id/start` | H2H |
-| GET | `/api/h2h/:id` | H2H |
-| POST | `/api/h2h/:id/answer` | **Realtime exception** |
-| POST | `/api/h2h/:id/abandon` | H2H |
-| POST | `/api/h2h/lobby-idle-penalty` | Lobby |
+| POST | `/api/h2h/pick-ghost` | H2H find rival (ghost + question_ids + botPlan) |
+| POST | `/api/h2h/questions-by-ids` | H2H question bodies + credit |
+| POST | `/api/h2h/lobby-idle-penalty` | Lobby idle strike |
 
 ### Orchestrator
 
@@ -215,7 +241,7 @@ From TMA `writePolicy.js`:
 
 **Batched:** study/exam XP at summary; offline batch; challenge answers local until submit; activity beacon on hide; olympiad one submit.
 
-**Realtime OK:** H2H per-round answer; Worker credit deduct at pack load.
+**Realtime OK:** Worker credit deduct at pack load (H2H duel is local after questions-by-ids).
 
 **Never:** per-tap XP or profile micro-writes for study feedback.
 
@@ -260,10 +286,13 @@ Without Telegram JWT, Study still opens **demo packs** so quiz UI can be exercis
 | `src/App.jsx` | `features/shell/app_shell.dart` |
 | `src/store/useAppStore.js` | `state/app_controller.dart` |
 | `src/tabs/StudyTab.jsx` | `features/study/study_tab.dart` |
+| `src/components/ChapterGrid.jsx` / `ChapterRoadMap.jsx` | `…/chapter_grid.dart`, `chapter_roadmap.dart` |
+| `src/components/LearnCardViewer.jsx` / `TopicActionSheet.jsx` | `…/learn_card_viewer.dart`, `topic_action_sheet.dart` |
+| `src/lib/examCatalog.js` / `ExamsTab.jsx` | `data/exams_catalog_repository.dart`, `features/exams/exams_tab.dart` |
 | `src/components/QuizHUD.jsx` | `features/study/widgets/quiz_hud.dart` |
 | `src/components/questions/PracticeQuestion.jsx` | `…/practice_question.dart` |
-| `src/components/ChapterAccordion.jsx` | `…/chapter_accordion.dart` |
-| `src/lib/questionCdn.js` / `workerBundle.js` | `data/question_pack_service.dart` |
+| `src/components/ChapterAccordion.jsx` | `…/chapter_accordion.dart` (legacy) |
+| `src/lib/questionCdn.js` / `workerBundle.js` / `learnCdn.js` | `data/question_pack_service.dart`, `learn_pack_service.dart` |
 | `src/lib/api.js` | `data/api_client.dart` |
 | `src/components/OnboardingFlow.jsx` | `features/onboarding/onboarding_flow.dart` |
 | `src/components/AccountSettingsView.jsx` | `features/profile/account_settings_view.dart` |

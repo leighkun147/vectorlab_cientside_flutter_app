@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/vl_colors.dart';
 import '../../models/app_tab.dart';
 import '../../state/app_controller.dart';
-import '../../widgets/toast_overlay.dart';
 import '../community/community_tab.dart';
 import '../exams/exams_tab.dart';
 import '../leaderboard/leaderboard_tab.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../profile/profile_tab.dart';
 import '../study/study_tab.dart';
+import 'account_restore_gate.dart';
+import 'channel_join_gate.dart';
 import 'vl_bottom_nav.dart';
 
 /// Mirrors TMA `App.jsx` shell: header + tab body + bottom nav + toast.
@@ -45,32 +46,83 @@ class AppShell extends ConsumerWidget {
                     child: _TabBody(tab: app.activeTab),
                   ),
                 ),
-                if (!app.hideBottomNav) const VlBottomNav(),
+                const VlBottomNav(),
               ],
             ),
           ),
-          const ToastOverlay(),
           const OnboardingFlow(),
+          if (app.channelGateVisible && !app.accountPendingRestore)
+            const ChannelJoinGate(),
+          if (app.accountPendingRestore) const AccountRestoreGate(),
         ],
       ),
     );
   }
 }
 
-class _TabBody extends ConsumerWidget {
+class _TabBody extends StatefulWidget {
   const _TabBody({required this.tab});
 
   final AppTab tab;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return switch (tab) {
-      AppTab.study => const StudyTab(),
-      AppTab.community => const CommunityTab(),
-      AppTab.leaderboard => const LeaderboardTab(),
-      AppTab.exams => const ExamsTab(),
-      AppTab.profile => const ProfileTab(),
-    };
+  State<_TabBody> createState() => _TabBodyState();
+}
+
+class _TabBodyState extends State<_TabBody>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _enter;
+
+  @override
+  void initState() {
+    super.initState();
+    _enter = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TabBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tab != widget.tab) {
+      _enter.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // IndexedStack stays mounted so Study / Exams do not rebuild on each tap.
+    return AnimatedBuilder(
+      animation: _enter,
+      builder: (context, child) {
+        final t = Curves.easeOut.transform(_enter.value);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 6),
+            child: child,
+          ),
+        );
+      },
+      child: IndexedStack(
+        index: widget.tab.index,
+        sizing: StackFit.expand,
+        children: const [
+          StudyTab(),
+          CommunityTab(),
+          LeaderboardTab(),
+          ExamsTab(),
+          ProfileTab(),
+        ],
+      ),
+    );
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'vl_colors.dart';
 
@@ -25,15 +26,23 @@ abstract final class VlTheme {
       ),
     );
 
-    // Use Material fonts — Outfit via google_fonts needs bundled assets or
-    // runtime fetch; both are unreliable offline / on restricted networks.
-    final textTheme = base.textTheme.apply(
+    // Outfit is the Mini App face. google_fonts caches it after the first fetch
+    // and falls back to the platform font if that fetch has not happened yet.
+    final textTheme = GoogleFonts.outfitTextTheme(base.textTheme).apply(
       bodyColor: VlColors.text,
       displayColor: VlColors.text,
+    );
+    final label = GoogleFonts.outfit(
+      fontWeight: FontWeight.w800,
+      fontSize: 14,
+      color: Colors.black,
     );
 
     return base.copyWith(
       textTheme: textTheme,
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
       appBarTheme: AppBarTheme(
         backgroundColor: VlColors.background,
         foregroundColor: VlColors.text,
@@ -43,10 +52,58 @@ abstract final class VlTheme {
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w800,
           color: VlColors.text,
+          letterSpacing: -0.2,
         ),
       ),
       dividerColor: VlColors.borderStrong,
-      splashFactory: InkRipple.splashFactory,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          backgroundColor: VlColors.accentGreen,
+          foregroundColor: Colors.black,
+          disabledBackgroundColor: VlColors.accentGreen.withValues(alpha: 0.35),
+          disabledForegroundColor: Colors.black54,
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: label,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: VlColors.text,
+          side: const BorderSide(color: VlColors.borderStrong),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.outfit(
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.05),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: VlColors.hint),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: VlColors.borderStrong),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: VlColors.borderStrong),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: VlColors.accentBlue.withValues(alpha: 0.7),
+          ),
+        ),
+      ),
     );
   }
 }

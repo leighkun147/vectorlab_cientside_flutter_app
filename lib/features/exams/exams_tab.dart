@@ -4,22 +4,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/vl_colors.dart';
+import '../../data/exam_timing.dart';
 import '../../data/exams_catalog_repository.dart';
-import '../../models/question.dart';
+import '../../data/question_pack_service.dart';
+import '../../models/app_tab.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 import '../study/widgets/pack_loading_overlay.dart';
+import '../study/widgets/practice_question.dart';
+import '../study/widgets/roadmap_node.dart'; // For BouncingPressable
 import 'widgets/exam_question_card.dart';
+import 'widgets/exam_review_pager.dart';
 
 final examsCatalogRepositoryProvider = Provider<ExamsCatalogRepository>((ref) {
-  return ExamsCatalogRepository();
+  return examsCatalogRepository;
 });
 
-final examsCatalogProvider = FutureProvider.autoDispose<List<ExamCategory>>((
-  ref,
-) {
-  // Always go through versioned loader (handshake → cache / Worker R2 / CDN).
-  return ref.watch(examsCatalogRepositoryProvider).load();
+/// Keep-alive so leaving Exams does not flash a skeleton.
+final examsCatalogProvider = FutureProvider<List<ExamGrade>>((ref) async {
+  final repo = ref.watch(examsCatalogRepositoryProvider);
+  await repo.load();
+  final app = ref.read(appControllerProvider);
+  return repo.gradesForStream(
+    null,
+    profileGrade: app.userProfile.grade,
+  );
 });
 
 Future<void> _reloadExamsCatalog(WidgetRef ref, {bool force = true}) async {
@@ -29,15 +38,21 @@ Future<void> _reloadExamsCatalog(WidgetRef ref, {bool force = true}) async {
   } else {
     repo.invalidateMemory();
   }
-  // Force a fresh handshake + R2/Worker pull on the next provider read.
   ref.invalidate(examsCatalogProvider);
   await ref.read(examsCatalogProvider.future);
 }
 
-String _stripLabelEmoji(String label) {
-  final i = label.indexOf(' ');
-  if (i <= 0) return label;
-  return label.substring(i + 1).trim();
+_CatMeta _subjectMeta(String key) {
+  final k = key.toLowerCase();
+  if (k.contains('biology')) return const _CatMeta('🧬', Color(0xFF10B981));
+  if (k.contains('chemistry')) return const _CatMeta('🧪', Color(0xFFF59E0B));
+  if (k.contains('physics')) return const _CatMeta('⚡', Color(0xFF3B82F6));
+  if (k.contains('math')) return const _CatMeta('📐', Color(0xFFA855F7));
+  if (k.contains('history')) return const _CatMeta('📜', Color(0xFFF97316));
+  if (k.contains('geography')) return const _CatMeta('🌍', Color(0xFF06B6D4));
+  if (k.contains('econ')) return const _CatMeta('📈', Color(0xFF14B8A6));
+  if (k.contains('english')) return const _CatMeta('📚', Color(0xFF38BDF8));
+  return const _CatMeta('📝', Color(0xFFA1A1AA));
 }
 
 class _CatMeta {
@@ -46,38 +61,7 @@ class _CatMeta {
   final Color tint;
 }
 
-_CatMeta _categoryMeta(String key) {
-  final k = key.toLowerCase();
-  if (k.contains('biology')) return const _CatMeta('🧬', Color(0xFF10B981));
-  if (k.contains('chemistry')) return const _CatMeta('🧪', Color(0xFFF59E0B));
-  if (k.contains('physics')) return const _CatMeta('⚡', Color(0xFF3B82F6));
-  if (k.contains('math')) return const _CatMeta('📐', Color(0xFFA855F7));
-  if (k.contains('general')) return const _CatMeta('🧩', Color(0xFFD946EF));
-  if (k.contains('history')) return const _CatMeta('📜', Color(0xFFF97316));
-  if (k.contains('geography')) return const _CatMeta('🌍', Color(0xFF06B6D4));
-  if (k.contains('econ')) return const _CatMeta('📈', Color(0xFF14B8A6));
-  if (k.contains('sudden')) return const _CatMeta('💀', Color(0xFFEF4444));
-  if (k.contains('boss')) return const _CatMeta('🔥', Color(0xFFF97316));
-  if (k.contains('marathon')) return const _CatMeta('🏆', Color(0xFFEAB308));
-  return const _CatMeta('📝', Color(0xFFA1A1AA));
-}
-
-_CatMeta _bundleMeta(String id) {
-  final k = id.toLowerCase();
-  if (k.contains('bio')) return const _CatMeta('🧬', Color(0xFF10B981));
-  if (k.contains('chem')) return const _CatMeta('🧪', Color(0xFFF59E0B));
-  if (k.contains('phys')) return const _CatMeta('⚡', Color(0xFF3B82F6));
-  if (k.contains('math')) return const _CatMeta('📐', Color(0xFFA855F7));
-  if (k.contains('econ')) return const _CatMeta('📈', Color(0xFF14B8A6));
-  if (k.contains('hist')) return const _CatMeta('📜', Color(0xFFF97316));
-  if (k.contains('geo')) return const _CatMeta('🌍', Color(0xFF06B6D4));
-  if (k.contains('sudden')) return const _CatMeta('💀', Color(0xFFEF4444));
-  if (k.contains('boss')) return const _CatMeta('🔥', Color(0xFFF97316));
-  if (k.contains('marathon')) return const _CatMeta('🏆', Color(0xFFEAB308));
-  return const _CatMeta('📝', Color(0xFFA1A1AA));
-}
-
-/// Pixel-close port of TMA `ExamsTab.jsx`.
+/// Pixel-close port of TMA `ExamsTab.jsx` (v2 grade → section → subject → bundles).
 class ExamsTab extends ConsumerStatefulWidget {
   const ExamsTab({super.key});
 
@@ -86,15 +70,63 @@ class ExamsTab extends ConsumerStatefulWidget {
 }
 
 class _ExamsTabState extends ConsumerState<ExamsTab> {
-  ExamCategory? _selectedCategory;
+  int? _selectedGradeNum;
+  String? _sectionKey;
+  String? _yearKey;
+  String? _subjectKey;
   Timer? _timer;
   String? _loadingId;
   bool _paletteOpen = false;
+  ExamSubject? _pastYearPending;
+  String _pastYearLabel = '';
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(appControllerProvider).pushBackHandler(_onAndroidBack);
+  }
 
   @override
   void dispose() {
+    ref.read(appControllerProvider).removeBackHandler(_onAndroidBack);
     _timer?.cancel();
     super.dispose();
+  }
+
+  bool _onAndroidBack() {
+    final app = ref.read(appControllerProvider);
+    if (app.activeTab != AppTab.exams) return false;
+    if (app.examActive || app.examShowReview) return false;
+    if (_subjectKey != null) {
+      setState(() => _subjectKey = null);
+      return true;
+    }
+    if (_yearKey != null) {
+      setState(() => _yearKey = null);
+      return true;
+    }
+    if (_sectionKey != null && _needsSectionPick()) {
+      setState(() => _sectionKey = null);
+      return true;
+    }
+    return false;
+  }
+
+  bool _needsSectionPick([ExamGrade? grade]) {
+    final g = grade ?? _currentGrade(ref.read(examsCatalogProvider).valueOrNull);
+    final visible = examSectionsForGrade(g);
+    return visible.isNotEmpty;
+  }
+
+  ExamGrade? _currentGrade(List<ExamGrade>? grades) {
+    if (grades == null || grades.isEmpty) return null;
+    if (_selectedGradeNum != null) {
+      return grades.cast<ExamGrade?>().firstWhere(
+            (g) => g!.gradeNum == _selectedGradeNum,
+            orElse: () => grades.first,
+          );
+    }
+    return grades.first;
   }
 
   void _startTimer() {
@@ -110,37 +142,70 @@ class _ExamsTabState extends ConsumerState<ExamsTab> {
     if (_loadingId != null) return;
     setState(() => _loadingId = bundle.id);
     final app = ref.read(appControllerProvider);
-    app.setExamLoading(loading: true, label: bundle.title);
+    app.setExamLoading(loading: true, label: bundle.displayTitle);
 
     try {
-      final questions = await _loadExamQuestions(bundle);
+      final packs = ref.read(questionPackServiceProvider);
+      packs.syncAuth(app.authToken);
+      final questions = await packs.loadExamBundle(
+        bundle.id,
+        folder: bundle.folder,
+        filename: bundle.filename,
+      );
       if (questions.isEmpty) {
         app.showToast('Exam pack not found. Try another exam.',
             type: ToastType.error);
         return;
       }
-      final seconds = questions.length * 60;
-      app.startExam(bundle.id, questions, seconds);
+      unawaited(app.refreshCreditsIntoStore());
+      final subjectLabel = subjectFromExamFolder(bundle.folder);
+      final seconds = computeExamTimeLimitSeconds(
+        subjectLabel.isNotEmpty ? subjectLabel : bundle.displayTitle,
+        questions.length,
+      );
+      app.startExam(
+        subjectLabel.isNotEmpty ? subjectLabel : bundle.id,
+        questions,
+        seconds,
+      );
       _startTimer();
+      app.showToast('Loaded ${questions.length} questions');
+    } on PackLoadException catch (e) {
+      app.showToast(
+        e.message.isNotEmpty ? e.message : 'Could not load exam bundle.',
+        type: ToastType.error,
+      );
     } catch (e) {
       app.showToast('Could not load exam bundle. Check connection.',
           type: ToastType.error);
+      debugPrint('[VL] exam start failed: $e');
     } finally {
       if (mounted) setState(() => _loadingId = null);
       app.setExamLoading(loading: false);
     }
   }
 
-  Future<List<VlQuestion>> _loadExamQuestions(ExamBundleInfo bundle) async {
-    final packs = ref.read(questionPackServiceProvider);
-    packs.authToken = ref.read(appControllerProvider).authToken;
-    return packs.loadExamBundle(bundle.id, folder: bundle.folder);
-  }
-
   String _formatTime(int s) {
     final m = (s ~/ 60).toString().padLeft(2, '0');
     final sec = (s % 60).toString().padLeft(2, '0');
     return '$m:$sec';
+  }
+
+  void _ensureGradeSelection(List<ExamGrade> grades) {
+    if (grades.isEmpty || _selectedGradeNum != null) return;
+    final profile = ref.read(appControllerProvider).userProfile.grade;
+    final match = grades.where((g) => g.gradeNum == profile).toList();
+    final pick = match.isNotEmpty ? match.first : grades.first;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _selectedGradeNum != null) return;
+      setState(() {
+        _selectedGradeNum = pick.gradeNum;
+        final visible = examSectionsForGrade(pick);
+        _sectionKey = visible.isNotEmpty ? visible.first.key : pick.sections.firstOrNull?.key;
+        _yearKey = null;
+        _subjectKey = null;
+      });
+    });
   }
 
   @override
@@ -164,75 +229,977 @@ class _ExamsTabState extends ConsumerState<ExamsTab> {
     }
 
     if (app.examShowReview) {
-      return _ExamReviewView(formatTime: _formatTime);
+      return ExamReviewPager(
+        questions: app.examQuestions,
+        answers: app.examAnswers,
+        onClose: () => ref.read(appControllerProvider).closeExamReview(),
+      );
     }
 
     final catalog = ref.watch(examsCatalogProvider);
+    final warm = examsCatalogRepository.memoryCache;
 
     return Stack(
       children: [
         catalog.when(
-          loading: () => _CatalogLoading(),
-          error: (e, _) => _CatalogMessage(
-            title: 'Could not load exam catalog.',
-            detail: '$e',
-            onRetry: () => _reloadExamsCatalog(ref, force: true),
-          ),
-          data: (categories) {
-            if (_selectedCategory != null) {
-              return _CategoryBundles(
-                category: _selectedCategory!,
-                loadingId: _loadingId,
-                onBack: () => setState(() => _selectedCategory = null),
-                onStart: _startBundle,
-              );
-            }
-            if (categories.isEmpty) {
-              return _CatalogMessage(
-                title: 'No exam categories published yet.',
-                onRetry: () => _reloadExamsCatalog(ref, force: true),
-              );
-            }
-            return _CategoryGrid(
-              categories: categories,
-              onSelect: (c) => setState(() => _selectedCategory = c),
-              onRefresh: () => _reloadExamsCatalog(ref, force: true),
+          loading: () {
+            if (warm != null) return _buildCatalogBody(warm);
+            return const _CatalogLoading();
+          },
+          error: (e, _) {
+            if (warm != null) return _buildCatalogBody(warm);
+            return _CatalogMessage(
+              title: 'Could not load exam catalog.',
+              detail: '$e',
+              onRetry: () => _reloadExamsCatalog(ref, force: true),
             );
           },
+          data: (grades) => _buildCatalogBody(grades),
         ),
         if (app.examLoading)
           PackLoadingOverlay(
             label: app.examLoadingLabel,
             examsVariant: true,
           ),
+        if (_pastYearPending != null)
+          _PastYearModeSheet(
+            subject: _pastYearPending!,
+            yearLabel: _pastYearLabel,
+            busy: _loadingId != null,
+            onClose: () => setState(() => _pastYearPending = null),
+            onPractice: () => _startPastYear(_pastYearPending!, 'practice'),
+            onMock: () => _startPastYear(_pastYearPending!, 'mock'),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCatalogBody(List<ExamGrade> grades) {
+    _ensureGradeSelection(grades);
+    if (grades.isEmpty) {
+      return _CatalogMessage(
+        title: 'Exam catalog is empty. Publish model_exams_structure.json.',
+        onRetry: () => _reloadExamsCatalog(ref, force: true),
+      );
+    }
+
+    final current = _currentGrade(grades)!;
+    final visibleSections = examSectionsForGrade(current);
+    final needsSectionPick = visibleSections.isNotEmpty;
+    final currentSection = () {
+      if (needsSectionPick) {
+        return current.sections.cast<ExamSection?>().firstWhere(
+              (s) => s!.key == _sectionKey,
+              orElse: () => visibleSections.first,
+            )!;
+      }
+      return current.sections.first;
+    }();
+
+    final Widget body;
+
+    if (_subjectKey != null) {
+      final subject = _findSubject(currentSection, _subjectKey!);
+      if (subject != null) {
+        body = _SubjectBundlesView(
+          key: ValueKey('bundles_${_subjectKey}'),
+          subject: subject,
+          gradeLabel: current.label,
+          onBack: () => setState(() => _subjectKey = null),
+          loadingId: _loadingId,
+          onStart: _startBundle,
+        );
+      } else {
+        body = const SizedBox.shrink();
+      }
+    } else if (currentSection.isYearFirst && _yearKey != null) {
+      final year = currentSection.years.cast<ExamPastYear?>().firstWhere(
+            (y) => y!.key == _yearKey,
+            orElse: () => null,
+          );
+      if (year != null) {
+        body = _SubjectGridView(
+          key: ValueKey('grid_${_yearKey}'),
+          title: year.label,
+          subtitle: 'ልምምድ ወይም የጊዜ ገደብ ያለው ሞክ ፈተና ይምረጡ',
+          subjects: year.subjects,
+          pastYear: true,
+          onBack: () => setState(() => _yearKey = null),
+          onSelect: (s) => setState(() {
+            _pastYearPending = s;
+            _pastYearLabel = year.label;
+          }),
+        );
+      } else {
+        body = const SizedBox.shrink();
+      }
+    } else {
+      body = ListView(
+        key: const ValueKey('catalog_main_list'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.assignment_outlined,
+                  size: 20, color: VlColors.accentPurple),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'የሙከራ ፈተና ካታሎግ',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: VlColors.text,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => _reloadExamsCatalog(ref, force: true),
+                icon: const Icon(Icons.refresh, color: VlColors.hint, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'ኦፊሴላዊ የማትሪኩሌሽን ልምምድ ፈተና ይምረጡ',
+            style: TextStyle(fontSize: 12, color: VlColors.hint),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 48,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: grades.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                final g = grades[i];
+                final selected = g.gradeNum == _selectedGradeNum;
+                return ChoiceChip(
+                  label: Text(g.label),
+                  selected: selected,
+                  onSelected: (_) {
+                    setState(() {
+                      _selectedGradeNum = g.gradeNum;
+                      final vis = examSectionsForGrade(g);
+                      _sectionKey =
+                          vis.isNotEmpty ? vis.first.key : g.sections.firstOrNull?.key;
+                      _yearKey = null;
+                      _subjectKey = null;
+                    });
+                  },
+                  selectedColor: VlColors.accentPurple.withValues(alpha: 0.25),
+                  labelStyle: TextStyle(
+                    color: selected ? VlColors.accentPurple : VlColors.text,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                  backgroundColor: VlColors.card,
+                  side: BorderSide(
+                    color: selected
+                        ? VlColors.accentPurple.withValues(alpha: 0.5)
+                        : Colors.white.withValues(alpha: 0.08),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (needsSectionPick) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: visibleSections.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, i) {
+                  final s = visibleSections[i];
+                  final selected = s.key == currentSection.key;
+                  return ChoiceChip(
+                    label: Text(s.label),
+                    selected: selected,
+                    onSelected: (_) {
+                      setState(() {
+                        _sectionKey = s.key;
+                        _yearKey = null;
+                        _subjectKey = null;
+                      });
+                    },
+                    selectedColor: VlColors.accentBlue.withValues(alpha: 0.25),
+                    labelStyle: TextStyle(
+                      color: selected ? VlColors.accentBlue : VlColors.text,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                    backgroundColor: VlColors.card,
+                    side: BorderSide(
+                      color: selected
+                          ? VlColors.accentBlue.withValues(alpha: 0.5)
+                          : Colors.white.withValues(alpha: 0.08),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          if (currentSection.isYearFirst)
+            ..._yearCards(currentSection)
+          else
+            ..._subjectCards(currentSection.subjects),
+        ],
+      );
+    }
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: body,
+    );
+  }
+
+  List<Widget> _yearCards(ExamSection section) {
+    if (section.years.isEmpty) {
+      return [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Text(
+            'No past-year exams for this stream.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VlColors.hint),
+          ),
+        ),
+      ];
+    }
+    return [
+      _CatalogTileGrid(
+        children: [
+          for (final year in section.years)
+            _CatalogTile(
+              title: year.label,
+              subtitle: '${year.subjects.length} exams',
+              emoji: '📅',
+              tint: VlColors.accentOrange,
+              onTap: () => setState(() {
+                _yearKey = year.key;
+                _subjectKey = null;
+              }),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _subjectCards(List<ExamSubject> subjects) {
+    if (subjects.isEmpty) {
+      return [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Text(
+            'No subjects in this section.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VlColors.hint),
+          ),
+        ),
+      ];
+    }
+    return [
+      _CatalogTileGrid(
+        children: [
+          for (final subject in subjects)
+            Builder(builder: (context) {
+              final meta = _subjectMeta(subject.key);
+              final qCount = subject.bundles.isNotEmpty
+                  ? subject.bundles.first.questionCount
+                  : 0;
+              final duration = qCount > 0
+                  ? formatExamDuration(subject.label, qCount)
+                  : null;
+              return _CatalogTile(
+                title: subject.label,
+                subtitle: [
+                  if (qCount > 0) '$qCount Qs',
+                  if (duration != null && duration.isNotEmpty) duration,
+                  if (qCount == 0)
+                    '${subject.bundles.length} exam${subject.bundles.length == 1 ? '' : 's'}',
+                ].where((s) => s.isNotEmpty).join(' · '),
+                emoji: meta.emoji,
+                tint: meta.tint,
+                onTap: () => setState(() => _subjectKey = subject.key),
+              );
+            }),
+        ],
+      ),
+    ];
+  }
+
+  Future<void> _startPastYear(ExamSubject subject, String mode) async {
+    final bundle = subject.bundles.isNotEmpty ? subject.bundles.first : null;
+    if (bundle == null || _loadingId != null) return;
+    setState(() {
+      _pastYearPending = null;
+      _loadingId = bundle.id;
+    });
+    final app = ref.read(appControllerProvider);
+    final label = mode == 'practice'
+        ? '${subject.label} · Practice'
+        : (bundle.displayTitle.isNotEmpty ? bundle.displayTitle : subject.label);
+    app.setExamLoading(loading: true, label: label);
+    try {
+      final packs = ref.read(questionPackServiceProvider);
+      packs.syncAuth(app.authToken);
+      final questions = await packs.loadPastYearExam(
+        r2Prefix: subject.folder,
+        filename: bundle.filename.isNotEmpty ? bundle.filename : bundle.id,
+        title: subject.label,
+      );
+      if (questions.isEmpty) {
+        app.showToast('Exam pack not found. Try another exam.',
+            type: ToastType.error);
+        return;
+      }
+      unawaited(app.refreshCreditsIntoStore());
+      final seconds = mode == 'practice'
+          ? (questions.length * 180).clamp(3600, 7200)
+          : computeExamTimeLimitSeconds(subject.label, questions.length);
+      app.startExam(subject.label, questions, seconds, mode: mode);
+      _startTimer();
+      app.showToast('Loaded ${questions.length} questions');
+    } on PackLoadException catch (e) {
+      app.showToast(
+        e.message.isNotEmpty ? e.message : 'Could not load exam bundle.',
+        type: ToastType.error,
+      );
+    } catch (e) {
+      app.showToast('Could not load exam bundle. Check connection.',
+          type: ToastType.error);
+      debugPrint('[VL] past year start failed: $e');
+    } finally {
+      if (mounted) setState(() => _loadingId = null);
+      app.setExamLoading(loading: false);
+    }
+  }
+
+  ExamSubject? _findSubject(ExamSection section, String key) {
+    if (section.isYearFirst) {
+      for (final year in section.years) {
+        for (final s in year.subjects) {
+          if (s.key == key) return s;
+        }
+      }
+      return null;
+    }
+    return section.subjects.cast<ExamSubject?>().firstWhere(
+          (s) => s!.key == key,
+          orElse: () => null,
+        );
+  }
+}
+
+class _CatalogTileGrid extends StatelessWidget {
+  const _CatalogTileGrid({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 0.92,
+      children: children,
+    );
+  }
+}
+
+class _CatalogTile extends StatelessWidget {
+  const _CatalogTile({
+    required this.title,
+    required this.subtitle,
+    required this.emoji,
+    required this.tint,
+    required this.onTap,
+    this.badge,
+  });
+
+  final String title;
+  final String subtitle;
+  final String emoji;
+  final Color tint;
+  final VoidCallback onTap;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: VlColors.card,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: tint.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: tint.withValues(alpha: 0.22)),
+                    ),
+                    child: Text(emoji, style: const TextStyle(fontSize: 18)),
+                  ),
+                  if (badge != null) ...[
+                    const Spacer(),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: VlColors.accentPurple.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          badge!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: VlColors.accentPurple,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: VlColors.text,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: VlColors.hint),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SubjectGridView extends StatelessWidget {
+  const _SubjectGridView({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.subjects,
+    required this.onBack,
+    required this.onSelect,
+    this.pastYear = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<ExamSubject> subjects;
+  final VoidCallback onBack;
+  final ValueChanged<ExamSubject> onSelect;
+  final bool pastYear;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      children: [
+        BouncingPressable(
+          onTap: onBack,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.arrow_back, size: 16, color: VlColors.accentPurple),
+              SizedBox(width: 8),
+              Text(
+                'ተመለስ',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: VlColors.accentPurple,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: VlColors.text,
+          ),
+        ),
+        Text(subtitle,
+            style: const TextStyle(fontSize: 12, color: VlColors.hint)),
+        const SizedBox(height: 16),
+        _CatalogTileGrid(
+          children: [
+            for (final subject in subjects)
+              Builder(builder: (context) {
+                final meta = _subjectMeta(subject.key);
+                final qCount = subject.bundles.isNotEmpty
+                    ? subject.bundles.first.questionCount
+                    : 0;
+                final duration = qCount > 0
+                    ? formatExamDuration(subject.label, qCount)
+                    : null;
+                return _CatalogTile(
+                  title: subject.label,
+                  subtitle: [
+                    if (qCount > 0) '$qCount questions',
+                    if (duration != null && duration.isNotEmpty) duration,
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  emoji: meta.emoji,
+                  tint: meta.tint,
+                  badge: pastYear ? 'Past year' : null,
+                  onTap: () => onSelect(subject),
+                );
+              }),
+          ],
+        ),
       ],
     );
   }
 }
 
-class _CatalogLoading extends StatelessWidget {
+class _PastYearModeSheet extends StatelessWidget {
+  const _PastYearModeSheet({
+    required this.subject,
+    required this.yearLabel,
+    required this.busy,
+    required this.onClose,
+    required this.onPractice,
+    required this.onMock,
+  });
+
+  final ExamSubject subject;
+  final String yearLabel;
+  final bool busy;
+  final VoidCallback onClose;
+  final VoidCallback onPractice;
+  final VoidCallback onMock;
+
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemCount: 4,
-      itemBuilder: (_, __) => Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withValues(alpha: 0.04),
-              Colors.white.withValues(alpha: 0.08),
-              Colors.white.withValues(alpha: 0.04),
+    final meta = _subjectMeta(subject.key);
+    final qCount =
+        subject.bundles.isNotEmpty ? subject.bundles.first.questionCount : 0;
+    return Material(
+      color: Colors.black.withValues(alpha: 0.55),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
+          decoration: const BoxDecoration(
+            color: VlColors.card,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            border: Border(top: BorderSide(color: Colors.white24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: meta.tint.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border:
+                          Border.all(color: meta.tint.withValues(alpha: 0.25)),
+                    ),
+                    child: Text(meta.emoji, style: const TextStyle(fontSize: 18)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          yearLabel.isNotEmpty ? yearLabel : 'Past year exam',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: VlColors.hint,
+                          ),
+                        ),
+                        Text(
+                          subject.label,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: VlColors.text,
+                          ),
+                        ),
+                        Text(
+                          qCount > 0
+                              ? '$qCount questions · choose a mode'
+                              : 'Choose a mode',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: VlColors.hint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onClose,
+                    icon: const Icon(Icons.close, color: VlColors.hint),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ModeChoice(
+                      icon: Icons.menu_book_outlined,
+                      title: 'Practice',
+                      subtitle: 'Right / wrong + explain',
+                      accent: VlColors.accentGreen,
+                      enabled: !busy,
+                      onTap: onPractice,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ModeChoice(
+                      icon: Icons.school_outlined,
+                      title: 'Mock exam',
+                      subtitle: 'Timed · feedback at end',
+                      accent: VlColors.accentPurple,
+                      enabled: !busy,
+                      onTap: onMock,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ModeChoice extends StatelessWidget {
+  const _ModeChoice({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Material(
+        color: accent.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: accent.withValues(alpha: 0.4)),
+            ),
+            child: Column(
+              children: [
+                Icon(icon, color: accent, size: 24),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: accent.withValues(alpha: 0.85),
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SubjectBundlesView extends StatelessWidget {
+  const _SubjectBundlesView({
+    super.key,
+    required this.subject,
+    required this.gradeLabel,
+    required this.onBack,
+    required this.onStart,
+    this.loadingId,
+  });
+
+  final ExamSubject subject;
+  final String gradeLabel;
+  final VoidCallback onBack;
+  final Future<void> Function(ExamBundleInfo) onStart;
+  final String? loadingId;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = _subjectMeta(subject.key);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      children: [
+        BouncingPressable(
+          onTap: onBack,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.arrow_back, size: 16, color: VlColors.accentPurple),
+              SizedBox(width: 8),
+              Text(
+                'Back to subjects',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: VlColors.accentPurple,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Text(meta.emoji, style: const TextStyle(fontSize: 22)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                subject.label,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: VlColors.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+        Text(
+          '$gradeLabel · ${subject.bundles.length} sets',
+          style: const TextStyle(fontSize: 12, color: VlColors.hint),
+        ),
+        const SizedBox(height: 16),
+        for (final group in subject.bundleGroups) ...[
+          Text(
+            group.label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: VlColors.hint,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final bundle in group.bundles) ...[
+            _BundleRow(
+              bundle: bundle,
+              tint: meta.tint,
+              emoji: meta.emoji,
+              loading: loadingId == bundle.id,
+              dimmed: loadingId != null && loadingId != bundle.id,
+              onStart: () => onStart(bundle),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+class _BundleRow extends StatelessWidget {
+  const _BundleRow({
+    required this.bundle,
+    required this.loading,
+    required this.dimmed,
+    required this.onStart,
+    required this.tint,
+    required this.emoji,
+  });
+
+  final ExamBundleInfo bundle;
+  final bool loading;
+  final bool dimmed;
+  final VoidCallback onStart;
+  final Color tint;
+  final String emoji;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = bundle.questionCount;
+    return Opacity(
+      opacity: dimmed ? 0.45 : 1,
+      child: Material(
+        color: VlColors.card,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: (loading || dimmed) ? null : onStart,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: loading
+                    ? VlColors.accentPurple.withValues(alpha: 0.40)
+                    : Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: tint.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: tint.withValues(alpha: 0.20)),
+                  ),
+                  child: loading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: VlColors.accentPurple,
+                          ),
+                        )
+                      : Text(emoji, style: const TextStyle(fontSize: 22)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bundle.displayTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: VlColors.text,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        loading
+                            ? 'Preparing exam…'
+                            : '$q Qs  ·  $q mins est.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: loading ? VlColors.accentPurple : tint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 0,
+                  child: Text(
+                    loading ? 'Loading' : 'Start →',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: loading ? VlColors.accentPurple : VlColors.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CatalogLoading extends StatelessWidget {
+  const _CatalogLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: CircularProgressIndicator(color: VlColors.accentPurple),
     );
   }
 }
@@ -275,16 +1242,8 @@ class _CatalogMessage extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: VlColors.accentPurple,
                 foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
-              child: const Text(
-                'Retry',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
-              ),
+              child: const Text('Retry'),
             ),
           ],
         ),
@@ -292,435 +1251,6 @@ class _CatalogMessage extends StatelessWidget {
     );
   }
 }
-
-class _CategoryGrid extends StatelessWidget {
-  const _CategoryGrid({
-    required this.categories,
-    required this.onSelect,
-    required this.onRefresh,
-  });
-
-  final List<ExamCategory> categories;
-  final ValueChanged<ExamCategory> onSelect;
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          sliver: SliverToBoxAdapter(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.assignment_outlined,
-                    size: 20, color: VlColors.accentPurple),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Mock Exam Catalog',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: VlColors.text,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Select an official matriculation past paper or practice bundle',
-                        style: TextStyle(fontSize: 12, color: VlColors.hint),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: onRefresh,
-                  icon: const Icon(Icons.refresh, color: VlColors.hint, size: 20),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 96),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (context, i) {
-                final cat = categories[i];
-                final meta = _categoryMeta(cat.key);
-                final n = cat.bundles.length;
-                return Material(
-                  color: VlColors.card,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    onTap: () => onSelect(cat),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: meta.tint.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: meta.tint.withValues(alpha: 0.20),
-                              ),
-                            ),
-                            child: Text(meta.emoji,
-                                style: const TextStyle(fontSize: 24)),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            _stripLabelEmoji(cat.label),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              color: VlColors.text,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            cat.desc,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 9,
-                              color: VlColors.hint,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: meta.tint.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: meta.tint.withValues(alpha: 0.20),
-                              ),
-                            ),
-                            child: Text(
-                              n == 1 ? '1 Bundle' : '$n Bundles',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                color: meta.tint,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-              childCount: categories.length,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CategoryBundles extends StatelessWidget {
-  const _CategoryBundles({
-    required this.category,
-    required this.onBack,
-    required this.onStart,
-    this.loadingId,
-  });
-
-  final ExamCategory category;
-  final VoidCallback onBack;
-  final Future<void> Function(ExamBundleInfo) onStart;
-  final String? loadingId;
-
-  @override
-  Widget build(BuildContext context) {
-    final meta = _categoryMeta(category.key);
-    final n = category.bundles.length;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      children: [
-        GestureDetector(
-          onTap: onBack,
-          child: const Row(
-            children: [
-              Icon(Icons.arrow_back, size: 16, color: VlColors.accentPurple),
-              SizedBox(width: 8),
-              Text(
-                '← Back to Categories',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: VlColors.accentPurple,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Text(meta.emoji, style: const TextStyle(fontSize: 20)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                _stripLabelEmoji(category.label),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: VlColors.text,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (category.desc.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            category.desc,
-            style: const TextStyle(fontSize: 12, color: VlColors.hint),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  category.desc.isEmpty ? category.label : category.desc,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: VlColors.text,
-                  ),
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: VlColors.accentPurple.withValues(alpha: 0.20),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  n == 1 ? '1 Bundle' : '$n Bundles',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: VlColors.accentPurple,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (category.bundles.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              color: VlColors.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-            ),
-            child: const Text(
-              'No bundles available in this category yet.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: VlColors.hint),
-            ),
-          )
-        else
-          for (final bundle in category.bundles) ...[
-            _BundleRow(
-              bundle: bundle,
-              loading: loadingId == bundle.id,
-              dimmed: loadingId != null && loadingId != bundle.id,
-              onStart: () => onStart(bundle),
-            ),
-            const SizedBox(height: 10),
-          ],
-      ],
-    );
-  }
-}
-
-class _BundleRow extends StatelessWidget {
-  const _BundleRow({
-    required this.bundle,
-    required this.loading,
-    required this.dimmed,
-    required this.onStart,
-  });
-
-  final ExamBundleInfo bundle;
-  final bool loading;
-  final bool dimmed;
-  final VoidCallback onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    final meta = _bundleMeta(bundle.id);
-    final q = bundle.questionCount;
-
-    return Opacity(
-      opacity: dimmed ? 0.45 : 1,
-      child: Material(
-        color: VlColors.card,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: (loading || dimmed) ? null : onStart,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: loading
-                    ? VlColors.accentPurple.withValues(alpha: 0.40)
-                    : Colors.white.withValues(alpha: 0.08),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: meta.tint.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: meta.tint.withValues(alpha: 0.20),
-                    ),
-                  ),
-                  child: loading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: VlColors.accentPurple,
-                          ),
-                        )
-                      : Text(meta.emoji, style: const TextStyle(fontSize: 22)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        bundle.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: VlColors.text,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      if (loading)
-                        const Text(
-                          'Preparing exam…',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: VlColors.accentPurple,
-                          ),
-                        )
-                      else
-                        Text.rich(
-                          TextSpan(
-                            style: const TextStyle(fontSize: 11),
-                            children: [
-                              TextSpan(
-                                text: '$q Qs',
-                                style: TextStyle(
-                                  color: meta.tint,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              TextSpan(
-                                text: '  ·  ',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.20),
-                                ),
-                              ),
-                              TextSpan(
-                                text: '$q mins est.',
-                                style: const TextStyle(color: VlColors.hint),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: loading
-                        ? VlColors.accentPurple.withValues(alpha: 0.20)
-                        : Colors.white.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    loading ? 'Loading' : 'Start →',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: loading ? VlColors.accentPurple : VlColors.text,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ExamActiveView extends ConsumerWidget {
   const _ExamActiveView({
     required this.formatTime,
@@ -814,11 +1344,12 @@ class _ExamActiveView extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  GestureDetector(
+                  Flexible(
+                    child: GestureDetector(
                     onTap: onTogglePalette,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+                        horizontal: 8,
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
@@ -835,8 +1366,11 @@ class _ExamActiveView extends ConsumerWidget {
                             color: paletteOpen ? Colors.white : VlColors.hint,
                           ),
                           const SizedBox(width: 4),
-                          Text(
+                          Flexible(
+                            child: Text(
                             '${app.examCurrentIndex + 1}/${app.examQuestions.length}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -844,8 +1378,10 @@ class _ExamActiveView extends ConsumerWidget {
                                   paletteOpen ? Colors.white : VlColors.hint,
                             ),
                           ),
+                          ),
                         ],
                       ),
+                    ),
                     ),
                   ),
                 ],
@@ -921,16 +1457,28 @@ class _ExamActiveView extends ConsumerWidget {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: ExamQuestionCard(
-                  question: q,
-                  selectedIndex: selected,
-                  disabled: selected != null,
-                  onSelect: (idx) =>
-                      ref.read(appControllerProvider).setExamAnswer(
-                            app.examCurrentIndex,
-                            idx,
-                          ),
-                ),
+                child: app.isExamPractice
+                    ? PracticeQuestion(
+                        question: q,
+                        selectedIndex: selected,
+                        isLocked: selected != null,
+                        showExplanation: true,
+                        onSelect: (idx) =>
+                            ref.read(appControllerProvider).setExamAnswer(
+                                  app.examCurrentIndex,
+                                  idx,
+                                ),
+                      )
+                    : ExamQuestionCard(
+                        question: q,
+                        selectedIndex: selected,
+                        disabled: selected != null,
+                        onSelect: (idx) =>
+                            ref.read(appControllerProvider).setExamAnswer(
+                                  app.examCurrentIndex,
+                                  idx,
+                                ),
+                      ),
               ),
             ),
             Padding(
@@ -983,7 +1531,12 @@ class _ExamActiveView extends ConsumerWidget {
                         child: Text(
                           app.examCurrentIndex < app.examQuestions.length - 1
                               ? 'Next →'
-                              : '🏆 Submit Exam',
+                              : (app.isExamPractice
+                                  ? 'Finish practice'
+                                  : '🏆 ፈተና አስገባ'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -1002,141 +1555,6 @@ class _ExamActiveView extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _ExamReviewView extends ConsumerWidget {
-  const _ExamReviewView({required this.formatTime});
-
-  final String Function(int) formatTime;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final app = ref.watch(appControllerProvider);
-    final total = app.examQuestions.length;
-    final correct = app.examCorrectCount;
-    final accuracy = total > 0 ? ((correct / total) * 100).round() : 0;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: VlColors.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-          ),
-          child: Column(
-            children: [
-              const Text(
-                'Exam Complete! 📝',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: VlColors.text,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '$accuracy%',
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  color: VlColors.accentGreen,
-                ),
-              ),
-              Text(
-                '$correct/$total correct',
-                style: const TextStyle(fontSize: 14, color: VlColors.hint),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        for (var i = 0; i < app.examQuestions.length; i++) ...[
-          Builder(builder: (context) {
-            final q = app.examQuestions[i];
-            final sel = app.examAnswers[i];
-            final ok = sel != null && sel == q.correctAnswerIndex;
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: (ok ? VlColors.accentGreen : VlColors.accentRed)
-                    .withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: (ok ? VlColors.accentGreen : VlColors.accentRed)
-                      .withValues(alpha: 0.20),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        ok ? Icons.check_circle : Icons.cancel,
-                        size: 16,
-                        color:
-                            ok ? VlColors.accentGreen : VlColors.accentRed,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          q.question,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: VlColors.text,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (q.explanation.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 24),
-                      child: Text(
-                        q.explanation,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: VlColors.hint,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          }),
-        ],
-        const SizedBox(height: 8),
-        GestureDetector(
-          onTap: () => ref.read(appControllerProvider).closeExamReview(),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: VlColors.accentGreen,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Text(
-              '← Back to Exams',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Colors.black,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

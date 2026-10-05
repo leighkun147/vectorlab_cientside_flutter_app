@@ -6,20 +6,58 @@ import '../../data/subject_meta.dart';
 import '../../models/app_tab.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
-import 'widgets/chapter_accordion.dart';
+import '../profile/study_plan_view.dart';
+import 'widgets/chapter_grid.dart';
+import 'widgets/chapter_roadmap.dart';
 import 'widgets/grade_carousel.dart';
+import 'widgets/learn_card_viewer.dart';
 import 'widgets/pack_loading_overlay.dart';
 import 'widgets/quiz_hud.dart';
 import 'widgets/quiz_summary.dart';
 import 'widgets/subject_grid.dart';
+import 'widgets/topic_action_sheet.dart';
+import 'widgets/roadmap_node.dart'; // For BouncingPressable
 
-/// Mirrors TMA `StudyTab.jsx` — subjects → chapters → quiz → summary.
+/// Mirrors TMA `StudyTab.jsx` — subjects → chapters → roadmap → learn/practice with smooth transitions.
 class StudyTab extends ConsumerWidget {
   const StudyTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(appControllerProvider);
+
+    if (app.learnSession != null) {
+      return LearnCardViewer(
+        session: app.learnSession!,
+        onClose: () => ref.read(appControllerProvider).closeLearnSession(),
+        onCompleted: () {
+          final s = app.learnSession;
+          if (s == null) return;
+          final ctrl = ref.read(appControllerProvider);
+          ctrl.markTopicLearned(
+            chapter: s.chapter,
+            topic: s.topic,
+          );
+          ctrl.advanceStudyPlanCursor();
+          if (!s.fromPlan) return;
+          ctrl.showToast('Topic learned! Starting practice...');
+          final chapter = s.chapter;
+          final topic = s.topic;
+          final hub = s.hubFolder;
+          final nested = s.nested;
+          ctrl.closeLearnSession();
+          ctrl.startSprint(
+            chapter: chapter,
+            subchapter: topic,
+            hubFolder: hub,
+            nested: nested,
+          );
+        },
+        onAwardXp: (xp) {
+          ref.read(appControllerProvider).awardLearnXp(xp);
+        },
+      );
+    }
 
     if (app.quizActive) {
       return const Padding(
@@ -68,142 +106,239 @@ class StudyTab extends ConsumerWidget {
 
     final showingChapters = app.studyView == StudyViewMode.chapters &&
         app.selectedSubject != null;
-    final subjectMeta = app.selectedSubject == null
-        ? null
-        : SubjectMetaCatalog.of(app.selectedSubject!.key);
+    final showingRoadmap = app.studyView == StudyViewMode.roadmap &&
+        app.selectedChapter != null &&
+        app.selectedSubject != null;
     final chapters = app.chaptersForSelectedSubject();
+
+    final Widget body;
+    if (showingRoadmap) {
+      body = _buildRoadmapView(context, ref, app);
+    } else if (showingChapters) {
+      body = _buildChaptersView(context, ref, app, chapters);
+    } else {
+      body = _buildSubjectsView(context, ref, app);
+    }
 
     return Stack(
       children: [
-        ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            if (app.vault.isNotEmpty && !showingChapters)
-              _MistakeVaultBanner(
-                count: app.vault.length,
-                onOpen: () {
-                  ref.read(appControllerProvider).setProfileLibraryFocus(true);
-                  ref.read(appControllerProvider).setActiveTab(AppTab.profile);
-                },
-              ),
-            if (showingChapters) ...[
-              GestureDetector(
-                onTap: () =>
-                    ref.read(appControllerProvider).backToSubjects(),
-                child: const Row(
-                  children: [
-                    Icon(Icons.arrow_back, size: 16, color: VlColors.accentGreen),
-                    SizedBox(width: 8),
-                    Text(
-                      'Back to subjects',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: VlColors.accentGreen,
-                      ),
-                    ),
-                  ],
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: body,
+        ),
+        if (app.sprintLoading)
+          PackLoadingOverlay(label: app.loadingLabel),
+        if (app.sheetTopic != null)
+          TopicActionSheet(
+            topic: app.sheetTopic!.topic,
+            chapter: app.sheetTopic!.chapter,
+            busy: app.sprintLoading,
+            learnAllowed: app.sheetTopic!.state == 'current' ||
+                app.sheetTopic!.state == 'completed' ||
+                app.sheetTopic!.state.isEmpty,
+            onClose: () =>
+                ref.read(appControllerProvider).clearSheetTopic(),
+            onPractice: () {
+              final t = app.sheetTopic!;
+              ref.read(appControllerProvider).startSprint(
+                    chapter: t.chapter,
+                    subchapter: t.topic,
+                    hubFolder: t.hubFolder,
+                    nested: t.nested || t.kind == 'parent',
+                  );
+            },
+            onLearn: () {
+              final t = app.sheetTopic!;
+              ref.read(appControllerProvider).startLearn(
+                    chapter: t.chapter,
+                    topic: t.topic,
+                    hubFolder: t.hubFolder,
+                    nested: t.nested || t.kind == 'parent',
+                  );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSubjectsView(BuildContext context, WidgetRef ref, AppController app) {
+    return ListView(
+      key: const ValueKey('subjects_view'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        const StudyPlanContinueCard(),
+        if (app.vault.isNotEmpty)
+          _MistakeVaultBanner(
+            count: app.vault.length,
+            onOpen: () {
+              ref.read(appControllerProvider).setProfileLibraryFocus(true);
+              ref.read(appControllerProvider).setActiveTab(AppTab.profile);
+            },
+          ),
+        if (app.grades.isNotEmpty)
+          GradeCarousel(
+            grades: app.grades,
+            selected: app.selectedGrade,
+            onSelect: (g) =>
+                ref.read(appControllerProvider).setSelectedGrade(g),
+          ),
+        const SizedBox(height: 16),
+        if (app.subjectsForSelectedGrade().isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Text(
+              'No subjects for Grade ${app.selectedGrade} yet',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: VlColors.hint, fontSize: 14),
+            ),
+          )
+        else ...[
+          SubjectGrid(
+            subjects: app.subjectsForSelectedGrade(),
+            onSelect: (s) =>
+                ref.read(appControllerProvider).openSubject(s),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildChaptersView(
+    BuildContext context,
+    WidgetRef ref,
+    AppController app,
+    List<ChapterUnit> chapters,
+  ) {
+    final subjectMeta = SubjectMetaCatalog.of(app.selectedSubject!.key);
+    return ListView(
+      key: const ValueKey('chapters_view'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        BouncingPressable(
+          onTap: () => ref.read(appControllerProvider).backToSubjects(),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.arrow_back, size: 16, color: VlColors.accentGreen),
+              SizedBox(width: 8),
+              Text(
+                'Back to subjects',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: VlColors.accentGreen,
                 ),
               ),
-              const SizedBox(height: 16),
-              Row(
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: (subjectMeta.accent)
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: (subjectMeta.accent)
+                      .withValues(alpha: 0.22),
+                ),
+              ),
+              child: Icon(
+                subjectMeta.icon,
+                size: 20,
+                color: subjectMeta.accent,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: (subjectMeta?.accent ?? VlColors.hint)
-                          .withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: (subjectMeta?.accent ?? VlColors.hint)
-                            .withValues(alpha: 0.22),
-                      ),
-                    ),
-                    child: Icon(
-                      subjectMeta?.icon ?? Icons.bookmark_outline,
-                      size: 20,
-                      color: subjectMeta?.accent ?? VlColors.hint,
+                  Text(
+                    subjectMeta.label,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: VlColors.text,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          subjectMeta?.label ?? 'Subject',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: VlColors.text,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Grade ${app.selectedGrade} · ${chapters.length} units',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: VlColors.hint,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 2),
+                  Text(
+                    'Grade ${app.selectedGrade} · ${chapters.length} units',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: VlColors.hint,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              ChapterAccordion(
-                units: chapters,
-                loadingTopic: app.loadingTopic,
-                onPracticeTopic: (chapter, sub) {
-                  ref.read(appControllerProvider).startSprint(
-                        chapter: chapter,
-                        subchapter: sub,
-                      );
-                },
-              ),
-            ] else ...[
-              if (app.grades.isNotEmpty)
-                GradeCarousel(
-                  grades: app.grades,
-                  selected: app.selectedGrade,
-                  onSelect: (g) =>
-                      ref.read(appControllerProvider).setSelectedGrade(g),
-                ),
-              const SizedBox(height: 16),
-              if (app.subjectsForSelectedGrade().isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Text(
-                    app.chaptersReady
-                        ? 'No subjects published for Grade ${app.selectedGrade} in curriculum v${ref.read(chaptersRepositoryProvider).version ?? '?'}'
-                        : 'No subjects available for Grade ${app.selectedGrade}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: VlColors.hint, fontSize: 14),
-                  ),
-                )
-              else ...[
-                SubjectGrid(
-                  subjects: app.subjectsForSelectedGrade(),
-                  onSelect: (s) =>
-                      ref.read(appControllerProvider).openSubject(s),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Curriculum from Worker/R2 · v${ref.watch(chaptersRepositoryProvider).version ?? '—'}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: VlColors.hint.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ],
         ),
-        if (app.sprintLoading)
-          PackLoadingOverlay(label: app.loadingLabel),
+        const SizedBox(height: 16),
+        ChapterGrid(
+          chapters: chapters,
+          accent: subjectMeta.accent,
+          completedByChapter: app.completedByChapterForSubject(),
+          onSelect: (chapter) =>
+              ref.read(appControllerProvider).openChapterRoadmap(chapter),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoadmapView(BuildContext context, WidgetRef ref, AppController app) {
+    final subjectMeta = SubjectMetaCatalog.of(app.selectedSubject!.key);
+    return ListView(
+      key: const ValueKey('roadmap_view'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        BouncingPressable(
+          onTap: () => ref.read(appControllerProvider).backToChapters(),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.arrow_back, size: 16, color: VlColors.accentGreen),
+              SizedBox(width: 8),
+              Text(
+                'Back to chapters',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: VlColors.accentGreen,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          app.selectedChapter!.title,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: VlColors.text,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${subjectMeta.label} · Grade ${app.selectedGrade}',
+          style: const TextStyle(fontSize: 11, color: VlColors.hint),
+        ),
+        const SizedBox(height: 12),
+        ChapterRoadMap(
+          chapter: app.selectedChapter!,
+          subjectKey: app.selectedSubject!.key,
+          completedLabels: app.completedLabelsForChapter(
+            app.selectedChapter!.title,
+          ),
+          onSelectTopic: (topic) =>
+              ref.read(appControllerProvider).setSheetTopic(topic),
+        ),
       ],
     );
   }
@@ -237,11 +372,10 @@ class _MistakeVaultBanner extends StatelessWidget {
               ),
             ),
           ),
-          Material(
-            color: VlColors.accentRed,
-            borderRadius: BorderRadius.circular(8),
-            child: InkWell(
-              onTap: onOpen,
+          BouncingPressable(
+            onTap: onOpen,
+            child: Material(
+              color: VlColors.accentRed,
               borderRadius: BorderRadius.circular(8),
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),

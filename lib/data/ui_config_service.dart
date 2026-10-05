@@ -160,12 +160,27 @@ class UiConfigService {
   }
 
   bool isUsablePayload(String cacheKey, Map<String, dynamic>? payload) {
-    if (payload == null) return false;
+    if (payload == null || payload.isEmpty) return false;
     if (cacheKey == cacheKeyExamsCatalog) {
+      // v2 model_exams_structure: { version, grades: [...] }
+      final grades = payload['grades'];
+      if (grades is List && grades.isNotEmpty) return true;
+      // Legacy flat categories list
       final cats = payload['categories'];
-      return cats is List && cats.isNotEmpty;
+      if (cats is List && cats.isNotEmpty) return true;
+      // Legacy folder → files map
+      return payload.values.any(
+        (v) => v is List && v.every((f) => f is String),
+      );
     }
-    // chapters: at least one subject_grade key
+    // chapters: Grade → Subject tree (current) OR legacy subject_grade keys
+    if (payload.keys.any(
+      (k) =>
+          RegExp(r'^Grade\s+\d+$', caseSensitive: false).hasMatch(k) ||
+          RegExp(r'^\d{1,2}$').hasMatch(k),
+    )) {
+      return true;
+    }
     return payload.keys.any((k) => RegExp(r'_\d{2}$').hasMatch(k));
   }
 

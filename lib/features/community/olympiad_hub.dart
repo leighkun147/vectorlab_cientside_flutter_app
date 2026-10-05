@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/vl_colors.dart';
 import '../../data/api_client.dart';
+import '../../data/telegram_share.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/vl_podium.dart';
@@ -20,6 +24,8 @@ class OlympiadHub extends ConsumerStatefulWidget {
 
 class _OlympiadHubState extends ConsumerState<OlympiadHub> {
   bool _loading = true;
+  bool _sharingHub = false;
+  bool _sharingCard = false;
   String? _error;
   Map<String, dynamic>? _active;
   Map<String, dynamic>? _leaderboard;
@@ -55,6 +61,7 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
 
     try {
       final api = ref.read(apiClientProvider);
+      await _retryPendingOlympiadSubmit(api);
       final active = await api.get('/api/olympiads/active');
       Map<String, dynamic>? board;
       try {
@@ -81,6 +88,76 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
     }
   }
 
+  Future<void> _retryPendingOlympiadSubmit(ApiClient api) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('vl_oly_pending_v1');
+    if (raw == null || raw.isEmpty) return;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return;
+    final id = decoded['olympiadId']?.toString() ?? '';
+    final score = int.tryParse('${decoded['score'] ?? ''}');
+    if (id.isEmpty || score == null) return;
+    try {
+      await api.olympiadSubmit(
+        olympiadId: id,
+        answers: const [],
+        score: score,
+        timeTakenSeconds: int.tryParse('${decoded['timeTakenSeconds'] ?? 0}') ?? 0,
+        backup: true,
+      );
+      await prefs.remove('vl_oly_pending_v1');
+      await prefs.remove('vl_oly_session_v1');
+    } catch (_) {}
+  }
+
+  Future<void> _share({String? olympiadId}) async {
+    final app = ref.read(appControllerProvider);
+    if (!app.isAuthenticated) {
+      app.showToast('Sign in to share', type: ToastType.error);
+      return;
+    }
+    final hub = olympiadId == null || olympiadId.isEmpty;
+    if (hub && _sharingHub) return;
+    if (!hub && _sharingCard) return;
+    setState(() {
+      if (hub) {
+        _sharingHub = true;
+      } else {
+        _sharingCard = true;
+      }
+    });
+    try {
+      final invite = await ref.read(apiClientProvider).createOlympiadInvite(
+            olympiadId: hub ? null : olympiadId,
+          );
+      await openWorkerTelegramShare(invite);
+      app.showToast(hub ? 'Olympiads ready to share' : 'Olympiad card ready to share');
+    } catch (e) {
+      final start = hub ? 'olympiad' : 'olympiad_$olympiadId';
+      try {
+        await openTelegramUrl(
+          telegramShareSheetUrl(
+            miniAppStartLink(start),
+            hub ? '🏆 VectorLab Olympiads' : '🏆 Join this VectorLab olympiad',
+          ),
+        );
+        app.showToast('Link share opened');
+      } catch (_) {
+        app.showToast(
+          e is ApiException ? e.message : 'Could not open Telegram share',
+          type: ToastType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _sharingHub = false;
+          _sharingCard = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_inExam && _active != null) {
@@ -89,17 +166,11 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
           : Map<String, dynamic>.from(_active!);
       final id = oly['id']?.toString() ?? '';
       final title = (oly['title'] ?? oly['name'] ?? 'Olympiad').toString();
-      final bundle = (oly['vercel_bundle_name'] ??
-              oly['bundle_name'] ??
-              oly['r2_folder'] ??
-              id)
-          .toString();
-      final mins = int.tryParse('${oly['duration_minutes'] ?? 60}') ?? 60;
       return OlympiadExamView(
         olympiadId: id,
         title: title,
-        bundleName: bundle,
-        durationMinutes: mins,
+        endTime: _olympiadEnd(oly),
+        startTime: _olympiadStart(oly),
         onExit: () {
           setState(() => _inExam = false);
           _load();
@@ -128,13 +199,27 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Olympiads',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: VlColors.text,
-          ),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Olympiads',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: VlColors.text,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Share olympiads',
+              onPressed: _sharingHub ? null : () => _share(),
+              icon: Icon(
+                Icons.ios_share,
+                color: _sharingHub ? VlColors.hint : VlColors.accentOrange,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         const Text(
@@ -154,6 +239,14 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
         else ...[
           _ActiveCard(
             active: _active,
+            sharing: _sharingCard,
+            onShare: () {
+              final oly = _active?['olympiad'] is Map
+                  ? Map<String, dynamic>.from(_active!['olympiad'] as Map)
+                  : _active;
+              final id = oly?['id']?.toString();
+              if (id != null && id.isNotEmpty) _share(olympiadId: id);
+            },
             onOpen: () {
               final app = ref.read(appControllerProvider);
               if (!app.isAuthenticated) {
@@ -161,6 +254,21 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
                   'Sign in to enter a live olympiad',
                   type: ToastType.info,
                 );
+                return;
+              }
+              final oly = _active?['olympiad'] is Map
+                  ? Map<String, dynamic>.from(_active!['olympiad'] as Map)
+                  : _active;
+              if (oly == null || oly['id'] == null) return;
+              if (oly['hasSubmitted'] == true) {
+                app.showToast('You already submitted this olympiad');
+                return;
+              }
+              final status = (oly['status'] ?? '').toString();
+              final start = _olympiadStart(oly);
+              final started = !DateTime.now().isBefore(start);
+              if (status != 'live' && !started) {
+                app.showToast('This olympiad has not started yet');
                 return;
               }
               setState(() => _inExam = true);
@@ -174,11 +282,32 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
   }
 }
 
+DateTime _olympiadStart(Map<String, dynamic> oly) {
+  return DateTime.tryParse(
+        '${oly['startTime'] ?? oly['start_time'] ?? ''}',
+      ) ??
+      DateTime.now();
+}
+
+DateTime _olympiadEnd(Map<String, dynamic> oly) {
+  final parsed = DateTime.tryParse('${oly['endTime'] ?? oly['end_time'] ?? ''}');
+  if (parsed != null) return parsed;
+  final mins = int.tryParse('${oly['duration_minutes'] ?? oly['durationMinutes'] ?? 45}') ?? 45;
+  return _olympiadStart(oly).add(Duration(minutes: mins));
+}
+
 class _ActiveCard extends ConsumerWidget {
-  const _ActiveCard({this.active, required this.onOpen});
+  const _ActiveCard({
+    this.active,
+    required this.onOpen,
+    required this.onShare,
+    this.sharing = false,
+  });
 
   final Map<String, dynamic>? active;
   final VoidCallback onOpen;
+  final VoidCallback onShare;
+  final bool sharing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -222,6 +351,12 @@ class _ActiveCard extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (hasLive)
+                IconButton(
+                  tooltip: 'Share olympiad',
+                  onPressed: sharing ? null : onShare,
+                  icon: const Icon(Icons.ios_share, color: VlColors.accentOrange),
+                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -241,7 +376,13 @@ class _ActiveCard extends ConsumerWidget {
                   backgroundColor: VlColors.accentOrange,
                   foregroundColor: Colors.black,
                 ),
-                child: const Text('Open olympiad'),
+                child: Text(
+                  oly['hasSubmitted'] == true
+                      ? 'Submitted'
+                      : (oly['status'] ?? '').toString() == 'live'
+                          ? 'Enter Competition'
+                          : 'Open olympiad',
+                ),
               ),
             ),
           ],

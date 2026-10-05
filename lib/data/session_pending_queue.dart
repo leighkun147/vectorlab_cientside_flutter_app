@@ -29,12 +29,26 @@ class SessionPendingQueue {
     await prefs.setString(_key, jsonEncode(clipped));
   }
 
-  Future<void> enqueue(Map<String, dynamic> session) async {
+  Future<void> enqueue(Map<String, dynamic> session, {String? uid}) async {
+    final entry = Map<String, dynamic>.from(session);
+    if (uid != null && uid.isNotEmpty) entry['_uid'] = uid;
     final list = await load();
-    final id = session['sessionId']?.toString();
+    final id = entry['sessionId']?.toString();
     list.removeWhere((e) => e['sessionId']?.toString() == id);
-    list.add(session);
+    list.add(entry);
     await save(list);
+  }
+
+  /// Drop sessions that belong to another account before flush.
+  Future<List<Map<String, dynamic>>> loadForUid(String? uid) async {
+    final list = await load();
+    if (uid == null || uid.isEmpty) return list;
+    return list
+        .where((e) {
+          final owner = e['_uid']?.toString();
+          return owner == null || owner.isEmpty || owner == uid;
+        })
+        .toList();
   }
 
   Future<void> clear() async {

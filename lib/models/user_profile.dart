@@ -19,6 +19,8 @@ class UserProfile {
     this.tierLevel = 'free',
     this.telegramId,
     this.telegramUsername,
+    this.studyStream = 'default',
+    this.achievements = const [],
   });
 
   final String name;
@@ -41,6 +43,12 @@ class UserProfile {
   final int? telegramId;
   final String? telegramUsername;
 
+  /// `natural` | `social` | `default`. Grades 11–12 pick the science or social plan.
+  final String studyStream;
+
+  /// Unlocked badges from boot `profile.achievements` (users.unlocked_achievements_json).
+  final List<AchievementBadge> achievements;
+
   UserProfile copyWith({
     String? name,
     int? grade,
@@ -61,6 +69,8 @@ class UserProfile {
     String? tierLevel,
     int? telegramId,
     String? telegramUsername,
+    String? studyStream,
+    List<AchievementBadge>? achievements,
   }) {
     return UserProfile(
       name: name ?? this.name,
@@ -82,6 +92,50 @@ class UserProfile {
       tierLevel: tierLevel ?? this.tierLevel,
       telegramId: telegramId ?? this.telegramId,
       telegramUsername: telegramUsername ?? this.telegramUsername,
+      studyStream: studyStream ?? this.studyStream,
+      achievements: achievements ?? this.achievements,
     );
+  }
+}
+
+/// One unlocked badge. Images ship in `assets/achievements/{code}.png`.
+class AchievementBadge {
+  const AchievementBadge({
+    required this.code,
+    required this.title,
+    required this.description,
+    required this.unlockedAt,
+    this.timesUnlocked = 1,
+  });
+
+  final String code;
+  final String title;
+  final String description;
+  final String unlockedAt;
+  final int timesUnlocked;
+
+  String get assetPath => 'assets/achievements/$code.png';
+
+  static List<AchievementBadge> listFrom(dynamic raw) {
+    if (raw is! List) return const [];
+    final out = <AchievementBadge>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final code = '${item['code'] ?? ''}'.trim();
+      if (code.isEmpty) continue;
+      out.add(
+        AchievementBadge(
+          code: code,
+          title: '${item['title'] ?? code}'.trim(),
+          description: '${item['description'] ?? ''}'.trim(),
+          unlockedAt: '${item['unlockedAt'] ?? item['unlocked_at'] ?? ''}',
+          timesUnlocked: int.tryParse(
+                '${item['timesUnlocked'] ?? item['times_unlocked'] ?? 1}',
+              ) ??
+              1,
+        ),
+      );
+    }
+    return out;
   }
 }

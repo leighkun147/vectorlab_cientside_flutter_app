@@ -1,0 +1,30 @@
+---
+description: Browse grade vs permanent account grade in the database
+alwaysApply: true
+---
+
+# Grade: browse vs permanent account
+
+## Permanent grade (DB / `userProfile.grade`)
+
+Only change the user’s real grade in these places:
+
+1. **Onboarding** → `POST /api/user/onboard` (or local `setAccountGrade` when unsigned)
+2. **Account settings & privacy** → `POST /api/user/update` with `{ grade }` + `setAccountGrade`
+
+Use `AppController.setAccountGrade` for local profile updates after a successful permanent change.
+
+## Browse-only grade (never write to DB)
+
+| Surface | Local state |
+|---------|-------------|
+| Study tab | `selectedGrade` via `setSelectedGrade` |
+| Community → create challenge | `_createGrade` (widget-local) |
+| H2H subject/chapter list | always `userProfile.grade` (account grade), same as TMA |
+
+`setSelectedGrade` must **not** mutate `userProfile.grade`.
+
+## Do not
+
+- Call `/api/user/update` or `setAccountGrade` from Study / Community grade chips
+- Treat Study browse grade as the H2H or profile grade

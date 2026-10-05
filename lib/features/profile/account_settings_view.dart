@@ -8,6 +8,7 @@ import '../../data/api_client.dart';
 import '../../models/study_models.dart';
 import '../../models/user_profile.dart';
 import '../../state/app_controller.dart';
+import 'privacy_policy_view.dart';
 
 /// Mirrors TMA `AccountSettingsView.jsx`.
 class AccountSettingsView extends ConsumerStatefulWidget {
@@ -31,7 +32,18 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
   bool _updatingGrade = false;
   bool _deleteOpen = false;
   bool _deleting = false;
+  String? _deleteReason;
   late final TextEditingController _deleteConfirm;
+  late final TextEditingController _deleteNote;
+
+  static const _deleteReasons = <String, String>{
+    'taking_break': 'I am taking a break',
+    'not_useful': 'The app is not useful for me',
+    'credits': 'I ran out of credits',
+    'privacy': 'I do not want my data kept',
+    'bugs': 'Something is broken or confusing',
+    'other': 'Other',
+  };
 
   @override
   void initState() {
@@ -41,6 +53,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
     _phone = TextEditingController(text: EthiopianPhone.localPart(p.phoneNumber));
     _school = TextEditingController(text: p.school ?? '');
     _deleteConfirm = TextEditingController();
+    _deleteNote = TextEditingController();
     _gender = p.gender;
     _region = p.region;
   }
@@ -51,6 +64,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
     _phone.dispose();
     _school.dispose();
     _deleteConfirm.dispose();
+    _deleteNote.dispose();
     super.dispose();
   }
 
@@ -115,56 +129,30 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
 
     setState(() => _saving = true);
 
+    app.setUserProfile(
+      (p) => p.copyWith(
+        name: name,
+        phoneNumber: phoneCheck.phone,
+        gender: _gender,
+        school: school,
+        region: _region,
+        profileComplete: true,
+      ),
+    );
     if (app.isAuthenticated) {
-      try {
-        final res = await ref.read(apiClientProvider).post(
-          '/api/user/update',
-          body: {
-            'name': name,
-            'phoneNumber': phoneCheck.phone,
-            'gender': _gender,
-            'school': school,
-            'region': _region,
-          },
-        );
-        final profile = res['profile'];
-        if (profile is Map) {
-          app.applyProfileMap(Map<String, dynamic>.from(profile));
-        } else {
-          app.setUserProfile(
-            (p) => p.copyWith(
-              name: name,
-              phoneNumber: phoneCheck.phone,
-              gender: _gender,
-              school: school,
-              region: _region,
-              profileComplete: true,
-            ),
-          );
-        }
-        app.setProfileSettingsFocus(false);
-        app.showToast('Profile saved — thank you!');
-        widget.onBack();
-      } on ApiException catch (e) {
-        app.showToast(e.message, type: ToastType.error);
-      } catch (_) {
-        app.showToast('Could not save profile details', type: ToastType.error);
-      }
+      await app.queueProfileFields({
+        'name': name,
+        'phoneNumber': phoneCheck.phone,
+        'gender': _gender,
+        'school': school,
+        'region': _region,
+      });
+      app.showToast('Profile saved');
     } else {
-      app.setUserProfile(
-        (p) => p.copyWith(
-          name: name,
-          phoneNumber: phoneCheck.phone,
-          gender: _gender,
-          school: school,
-          region: _region,
-          profileComplete: true,
-        ),
-      );
-      app.setProfileSettingsFocus(false);
       app.showToast('Profile saved locally (demo)');
-      widget.onBack();
     }
+    app.setProfileSettingsFocus(false);
+    widget.onBack();
 
     if (mounted) setState(() => _saving = false);
   }
@@ -174,25 +162,11 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
     if (_updatingGrade || app.userProfile.grade == grade) return;
     setState(() => _updatingGrade = true);
 
+    app.setAccountGrade(grade);
     if (app.isAuthenticated) {
-      try {
-        final res = await ref
-            .read(apiClientProvider)
-            .post('/api/user/update', body: {'grade': grade});
-        final profile = res['profile'];
-        if (profile is Map) {
-          app.applyProfileMap(Map<String, dynamic>.from(profile));
-        } else {
-          app.setSelectedGrade(grade);
-        }
-        app.showToast('Grade $grade active');
-      } on ApiException catch (e) {
-        app.showToast(e.message, type: ToastType.error);
-      }
-    } else {
-      app.setSelectedGrade(grade);
-      app.showToast('Grade $grade active');
+      await app.queueProfileFields({'grade': grade});
     }
+    app.showToast('Grade $grade active');
 
     if (mounted) setState(() => _updatingGrade = false);
   }
@@ -207,10 +181,22 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
       );
       return;
     }
+    final reason = _deleteReason;
+    if (reason == null ||
+        (reason == 'other' && _deleteNote.text.trim().length < 2)) {
+      app.showToast('Choose a reason to continue', type: ToastType.error);
+      return;
+    }
     setState(() => _deleting = true);
     if (app.isAuthenticated) {
       try {
-        await ref.read(apiClientProvider).delete('/api/user/account');
+        await ref.read(apiClientProvider).delete(
+          '/api/user/account',
+          body: {
+            'reason': reason,
+            if (reason == 'other') 'note': _deleteNote.text.trim(),
+          },
+        );
       } on ApiException catch (e) {
         app.showToast(e.message, type: ToastType.error);
         if (mounted) {
@@ -615,7 +601,35 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                 color: Colors.white.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(12),
                 child: InkWell(
-                  onTap: () {
+                  onTap: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        backgroundColor: VlColors.card,
+                        title: const Text(
+                          'Sign out?',
+                          style: TextStyle(color: VlColors.text),
+                        ),
+                        content: const Text(
+                          'You will need Telegram again to sign back in.',
+                          style: TextStyle(color: VlColors.hint, fontSize: 14),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text(
+                              'Sign out',
+                              style: TextStyle(color: VlColors.accentRed),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok != true || !mounted) return;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       ref.read(appControllerProvider).signOut();
                     });
@@ -694,6 +708,22 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                 color: VlColors.accentRed.withValues(alpha: 0.18),
               ),
               const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PrivacyPolicyView(
+                          onBack: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Privacy Policy'),
+                ),
+              ),
+              const SizedBox(height: 20),
               const Text(
                 'Delete account',
                 style: TextStyle(
@@ -704,7 +734,7 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Permanently delete your VectorLab account, quiz history, XP, and local data on this device. This cannot be undone.',
+                'Your VectorLab profile is hidden immediately and this phone is signed out. Quiz history, XP, streaks, and battle records are purged after 30 days. Open the app again in that window to restore the same account. This does not delete your Telegram account.',
                 style: TextStyle(
                   fontSize: 12,
                   color: VlColors.hint,
@@ -737,6 +767,37 @@ class _AccountSettingsViewState extends ConsumerState<AccountSettingsView> {
                   ),
                 )
               else ...[
+                DropdownButtonFormField<String>(
+                  initialValue: _deleteReason,
+                  isExpanded: true,
+                  dropdownColor: VlColors.card,
+                  decoration: const InputDecoration(
+                    labelText: 'Why are you deleting your account?',
+                  ),
+                  items: [
+                    for (final entry in _deleteReasons.entries)
+                      DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(
+                          entry.value,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _deleting
+                      ? null
+                      : (value) => setState(() => _deleteReason = value),
+                ),
+                if (_deleteReason == 'other') ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _deleteNote,
+                    maxLength: 200,
+                    style: const TextStyle(color: VlColors.text, fontSize: 14),
+                    decoration: _fieldDeco(hint: 'Tell us briefly why'),
+                  ),
+                ],
+                const SizedBox(height: 12),
                 Text.rich(
                   TextSpan(
                     style: const TextStyle(

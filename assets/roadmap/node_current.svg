@@ -1,0 +1,29 @@
+<svg width="140" height="140" viewBox="-70 -70 140 140" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="curr-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+  </defs>
+  <circle cx="0" cy="0" r="55" fill="none" stroke="#F59E0B" stroke-width="2" filter="url(#glow)" opacity="0.6" />
+  <circle cx="0" cy="0" r="48" fill="#78350F" filter="url(#shadow)" />
+  <circle cx="0" cy="0" r="40" fill="url(#curr-grad)" stroke="#FDE68A" stroke-width="4" filter="url(#glow)" />
+  
+  <g transform="scale(1.2)">
+    <ellipse cx="0" cy="0" rx="14" ry="4" fill="none" stroke="#FFFFFF" stroke-width="2" transform="rotate(30)" />
+    <ellipse cx="0" cy="0" rx="14" ry="4" fill="none" stroke="#FFFFFF" stroke-width="2" transform="rotate(90)" />
+    <ellipse cx="0" cy="0" rx="14" ry="4" fill="none" stroke="#FFFFFF" stroke-width="2" transform="rotate(150)" />
+    <circle cx="0" cy="0" r="4" fill="#FFFFFF" filter="url(#glow)" />
+  </g>
+</svg>

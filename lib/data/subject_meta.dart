@@ -46,6 +46,31 @@ abstract final class SubjectMetaCatalog {
       icon: Icons.account_balance_outlined,
       accent: Color(0xFFFB923C),
     ),
+    'english': SubjectMeta(
+      label: 'English',
+      icon: Icons.menu_book_outlined,
+      accent: Color(0xFFFB7185),
+    ),
+    'english_sat': SubjectMeta(
+      label: 'English',
+      icon: Icons.menu_book_outlined,
+      accent: Color(0xFFFB7185),
+    ),
+    'economics': SubjectMeta(
+      label: 'Economics',
+      icon: Icons.trending_up,
+      accent: Color(0xFF2DD4BF),
+    ),
+    'aptitude': SubjectMeta(
+      label: 'Aptitude',
+      icon: Icons.psychology_outlined,
+      accent: Color(0xFFA78BFA),
+    ),
+    'reading_comprehension': SubjectMeta(
+      label: 'Reading Comprehension',
+      icon: Icons.chrome_reader_mode_outlined,
+      accent: Color(0xFF38BDF8),
+    ),
   };
 
   static SubjectMeta of(String key) {

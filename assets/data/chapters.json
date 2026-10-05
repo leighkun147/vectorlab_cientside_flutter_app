@@ -1,0 +1,2578 @@
+{
+  "Grade 9": {
+    "Biology": {
+      "Unit 1 Introduction to Biology": {
+        "1.1 Definition of Biology": [],
+        "1.2 Why do we study Biology": [],
+        "1.3 The Scientific Method": [],
+        "1.4 Tools of a Biologist": [
+          "1.4 Tools of a Biologist",
+          "1.4.1 Laboratory tools of biologist",
+          "1.4.2 Field tools"
+        ],
+        "1.5 The Light Microscope": [
+          "1.5 The Light Microscope",
+          "1.5.1 The parts and function of the light microscope",
+          "1.5.2 Handling and using a light microscope"
+        ],
+        "1.6 General Laboratory Safety Rules": []
+      },
+      "Unit 2 Characteristics and Classification of Organisms": {
+        "2.1 Characteristics of living things": [],
+        "2.2 Taxonomy of living things": [
+          "2.2 Taxonomy of living things",
+          "2.2.2 Taxonomic hierarchies in biological classification"
+        ],
+        "2.3 Relevance of classification": [],
+        "2.4 Linnaean system of nomenclature": [],
+        "2.5 Common Ethiopian animals and plants": [],
+        "2.6 The five-kingdom system of classification": [
+          "2.6 The five-kingdom system of classification",
+          "2.6.1 Kingdom Monera",
+          "2.6.2 Kingdom Protista",
+          "2.6.3 Kingdom Fungi",
+          "2.6.4 Kingdom Plantae",
+          "2.6.5 Kingdom Animalia"
+        ],
+        "2.7 Renowned Taxonomists in Ethiopia": []
+      },
+      "Unit 3 Cells": {
+        "3.2 Cell theory": [],
+        "3.3 Cell structure and function": [],
+        "3.4 Types of cells": [],
+        "3.5 Animal and plant cells": [],
+        "3.6 Observing cells under a microscope": [],
+        "3.7 The cell and its environment": [
+          "3.7 The cell and its environment",
+          "3.7.1 Passive transport",
+          "3.7.2 Active transport"
+        ],
+        "3.8 Levels of Biological Organization": []
+      },
+      "Unit 4 Reproduction": {
+        "4. 6 Male reproductive structures": [],
+        "4.1 Introduction to reproduction": [],
+        "4.10 Methods of birth control": [],
+        "4.11 Sexually transmitted infections (STIs) Transmission and prevention": [],
+        "4.2 Asexual reproduction": [],
+        "4.3 Types of asexual reproduction": [
+          "4.3 Types of asexual reproduction",
+          "4.3.1 Fission",
+          "4.3.2 Fragmentation",
+          "4.3.3 Budding",
+          "4.3.4 Vegetative propagation"
+        ],
+        "4.4 Sexual reproduction in Humans": [],
+        "4.5 Primary and secondary sexual characteristics": [],
+        "4.6 Male reproductive structures": [],
+        "4.7 Female reproductive structures": [],
+        "4.8 The Menstrual cycle": [],
+        "4.9 Fertilization and pregnancy": []
+      },
+      "Unit 5 Human Health, Nutrition, and Disease": {
+        "5.1 What is food": [],
+        "5.2 Nutrition": [],
+        "5.3 Nutrients": [],
+        "5.4 Balanced diets": [],
+        "5.5 Deficiency diseases": [],
+        "5.6 Malnutrition": [],
+        "5.7 Substance abuse": [],
+        "5.8 Infectious and noninfectious diseases": [
+          "5.8 Infectious and noninfectious diseases",
+          "5.8.1 Infectious diseases",
+          "5.8.2 Non-infectious diseases"
+        ],
+        "5.9 Renowned Nutritionists in Ethiopia": []
+      },
+      "Unit 6 Ecology": {
+        "6.1 Ecology": [
+          "6.1 Ecology",
+          "6.1.1 Definitions of Ecological Terms",
+          "6.1.2 Biotic and abiotic components",
+          "6.1.3 Ecological levels",
+          "6.1.4 Ecosystems",
+          "6.1.5 Biomes",
+          "6.1.6 Ecological succession"
+        ],
+        "6.2 Ecological relationships": []
+      }
+    },
+    "Chemistry": {
+      "Unit 1 CHEMISTRY AND ITS IMPORTANCE": {
+        "1.1 Definition and Scope of Chemistry": [],
+        "1.2 Relationship between Chemistry and Other Natural Sciences": [],
+        "1.3 The Role Chemistry Plays in Production and in the Society": [],
+        "1.4 Some Common Chemical Industries in Ethiopia": []
+      },
+      "Unit 2 MEASUREMENTS AND SCIENTIFIC METHODS": {
+        "2.1 Measurements and Units in Chemistry": [],
+        "2.2 Chemistry as Experimental Science": []
+      },
+      "Unit 3 STRUCTURE OF THE ATOM": {
+        "3.1 Historical Development of the Atomic Theories of Matter": [],
+        "3.2 Fundamental Laws of Chemical Reactions": [],
+        "3.3 Atomic Theory": [],
+        "3.4 Discoveries of Fundamental Subatomic Particles and the Atomic Nucleus": [],
+        "3.5 Composition of an Atom and the Isotopes": []
+      },
+      "Unit 4 PERIODIC CLASSIFICATION OF ELEMENTS": {
+        "4.1 Historical Development of Periodic Classification of the Elements": [],
+        "4.2 Mendleev's Classification of the Elements": [],
+        "4.3 The Modern Periodic Table": [],
+        "4.4 The Major Trends in the Periodic Table": []
+      },
+      "Unit 5 CHEMICAL BONDING": {
+        "5.1 Chemical Bonding": [],
+        "5.2 lonic Bonding": [],
+        "5.3 Covalent Bonding": [],
+        "5.4 Metallic Bonding": []
+      }
+    },
+    "Economics": {
+      "Unit 1 Introducing Economics": {
+        "1.1 Meaning of Economics": [],
+        "1.2 Branches of Economics": [],
+        "1.3 Methods and Approaches of Studying Economics": [],
+        "1.4 Decision Making Units": []
+      },
+      "Unit 2 The Basic Economic Problems and Economic Systems": {
+        "2.1 The Basic Economic Problems Scarcity, Choice, and Opportunity Cost": [
+          "2.1 The Basic Economic Problems Scarcity, Choice, and Opportunity Cost"
+        ],
+        "2.2 Central Problems of Economies": [],
+        "2.3 Economic Systems": []
+      },
+      "Unit 3 Economic Resources and Markets": {
+        "3.1 Types of Resources and Factor Payments": [
+          "3.1 Types of Resources and Factor Payments"
+        ],
+        "3.2 Renewable and Non-renewable Resources": [],
+        "3.3 Types of Markets": [],
+        "3.4 Circular Flow of Economic Activities": [],
+        "3.5 Land as an Economic Resource in Ethiopia": []
+      },
+      "Unit 4 Introduction to Demand and Supply": {
+        "4.1 Concept of Demand": [],
+        "4.2 Concept of Supply": [],
+        "4.3 Market Equilibrium": [
+          "4.3 Market Equilibrium"
+        ]
+      },
+      "Unit 5 Introduction to Production and Cost": {
+        "5.1 Definition of Production, Inputs and Outputs": [
+          "5.1 Definition of Production, Inputs and Outputs"
+        ],
+        "5.2 Periods of Production": [],
+        "5.3 Cost of Production": []
+      },
+      "Unit 6 Introduction to Money": {
+        "6.1 Definition of Money": [
+          "6.1 Definition of Money"
+        ],
+        "6.2 Evolution of Money": [],
+        "6.3 Functions of Money": [],
+        "6.4 Demand and Supply of Money": [],
+        "6.5 Money and Electronic Money (e-money)": []
+      },
+      "Unit 7 Introduction to Macroeconomics": {
+        "7.1 Definition of Macroeconomic Variables": [
+          "7.1 Definition of Macroeconomic Variables"
+        ],
+        "7.2 Macroeconomic Goals": [],
+        "7.3 Macroeconomic Problems": []
+      },
+      "Unit 8 Basic Entrepreneurship": {
+        "8.1 Definition of Enterprise, Entrepreneur and Entrepreneurship": [],
+        "8.2 Creativity and Innovation in Solving Local Problems": [],
+        "8.3 Entrepreneurial Attitudes, Behaviour and Mind-set": [],
+        "8.4 Windows of Entrepreneurial Opportunities": [],
+        "8.5 Entrepreneurial Success, Teamwork and Diversity": [],
+        "8.6 Finance and Promotion of Entrepreneurship": [
+          "8.6 Finance and Promotion of Entrepreneurship"
+        ]
+      }
+    },
+    "English": {
+      "Adjectives & Adverbs": [
+        "Adjectives & Adverbs"
+      ],
+      "Clauses & Relative Clauses": [
+        "Clauses & Relative Clauses"
+      ],
+      "Conditionals": [
+        "Conditionals"
+      ],
+      "Conjunctions & Connectives": [
+        "Conjunctions & Connectives"
+      ],
+      "Functional Language": [
+        "Functional Language"
+      ],
+      "Grammar & Syntax": [
+        "Grammar & Syntax"
+      ],
+      "Modals & Auxiliaries": [
+        "Modals & Auxiliaries"
+      ],
+      "Nouns & Punctuation": [
+        "Nouns & Punctuation"
+      ],
+      "Passive Voice": [
+        "Passive Voice"
+      ],
+      "Prepositions & Phrasal Verbs": [
+        "Prepositions & Phrasal Verbs"
+      ],
+      "Pronouns & Determiners": [
+        "Pronouns & Determiners"
+      ],
+      "Questions & Question Tags": [
+        "Questions & Question Tags"
+      ],
+      "Reported Speech": [
+        "Reported Speech"
+      ],
+      "Speaking & Dialogue": [
+        "Speaking & Dialogue"
+      ],
+      "Subject-Verb Agreement": [
+        "Subject-Verb Agreement"
+      ],
+      "Tenses & Verb Forms": [
+        "Tenses & Verb Forms"
+      ],
+      "Vocabulary & Idioms": [
+        "Vocabulary & Idioms"
+      ],
+      "Writing & Composition": [
+        "Writing & Composition"
+      ],
+      "Reading Comprehension": {
+        "detail_and_facts": [
+          "detail_and_facts"
+        ],
+        "inference_and_logic": [
+          "inference_and_logic"
+        ],
+        "main_idea_and_purpose": [
+          "main_idea_and_purpose"
+        ],
+        "tone_rhetoric_strategy": [
+          "tone_rhetoric_strategy"
+        ],
+        "vocabulary_in_context": [
+          "vocabulary_in_context"
+        ]
+      }
+    },
+    "Geography": {
+      "UNIT EIGHT GEOGRAPHY INQUIRY SKILLS AND TECHNIQUES": {
+        "8.1 MAP AND ITS BASIC COMPONENTS": [],
+        "8.2 SCALE, SCALE CONVERSION AND MEASUREMENTS ON MAPS": [],
+        "8.3 POSITION ON MAPS": [],
+        "8.4 MAP SKETCHING": [],
+        "8.5 INTERPRETING MAPS AND GRAPHS": []
+      },
+      "UNIT FIVE MAJOR ECONOMIC AND CULTURAL ACTIVITIES IN ETHIOPIA": {
+        "5.1 MAJOR ECONOMIC ACTIVITIES IN ETHIOPIA": [],
+        "5.2 CONTRIBUTION OF SUBSISTENCE FARMING AND CASH CROP TO THE ETHIOPIAN ECONOMY": [],
+        "5.3 TRADE AND TRANSPORT IN ETHIOPIA": [],
+        "5.4 ROAD SAFETY IN ETHIOPIA": [],
+        "5.5 CULTURAL LANDSCAPES AND TOURISM IN ETHIOPIA": []
+      },
+      "UNIT FOUR POPULATION AND DEMOGRAPHIC CHARACTERISTICS OF ETHIOPIA": {
+        "4.1 CONCEPT OF HUMAN POPULATION": [],
+        "4.2 TRENDS OF POPULATION GROWTH IN ETHIOPIA": [],
+        "4.3 POPULATION COMPOSITION": [],
+        "4.4 POPULATION DISTRIBUTION": [],
+        "4.5 URBAN AND RURAL SETTLEMENT PATTERNS": [],
+        "4.6 HEALTH AND DISEASE IN ETHIOPIA": [],
+        "4.7 IMPACTS OF POPULATION GROWTH ON SUSTAINABLE DEVELOPMENT IN ETHIOPIA": [],
+        "4.8 LANGUAGE AND RELIGIOUS DIVERSITY IN ETHIOPIA": []
+      },
+      "UNIT ONE GEOLOGICAL HISTORY AND TOPOGRAPHY OF ETHIOPIA": {
+        "1.1 GEOGRAPHY MEANING, SCOPE AND BRANCHES": [],
+        "1.2 LOCATION, SIZE AND SHAPE OF ETHIOPIA": [],
+        "1.3 GEOLOGICAL HISTORY OF ETHIOPIA": []
+      },
+      "UNIT SEVEN CONTEMPORARY GEOGRAPHIC ISSUES AND PUBLIC CONCERNS IN ETHIOPIA": {
+        "7.1 NATURAL RESOURCE DEGRADATION": [],
+        "7.2 THE ETHIOPIAN GREEN LEGACY MOVEMENT": []
+      },
+      "UNIT SIX HUMAN - NATURAL ENVIRONMENT INTERACTIONS IN ETHIOPIA": {
+        "6.1 HUMAN-ENVIRONMENT RELATIONSHIP": [],
+        "6.2 OPTIMUM POPULATION AND RESOURCE USE": [],
+        "6.3 OVER POPULATION AND RESOURCE USE": [],
+        "6.4 UNDER POPULATION AND RESOURCE USE": [],
+        "6.5 IMPACTS OF RAPID POPULATION GROWTH": []
+      },
+      "UNIT THREE NATURAL RESOURCE BASE OF ETHIOPIA": {
+        "3.1 MEANING OF NATURAL RESOURCES": [],
+        "3.2 DRAINAGE SYSTEMS OF ETHIOPIA": [],
+        "3.3 WATER RESOURCES OF ETHIOPIA": [],
+        "3.4 MAJOR SOILS TYPES OF ETHIOPIA": [],
+        "3.5 MAJOR MINERAL RESOURCES AND THEIR DISTRIBUTION IN ETHIOPIA": [],
+        "3.6 BIOTIC RESOURCES OF ETHIOPIA": []
+      },
+      "UNIT TWO CLIMATE OF ETHIOPIA": {
+        "2.1 MEANING OF WEATHER AND CLIMATE": [],
+        "2.2 ELEMENTS OF WEATHER AND CLIMATE": [],
+        "2.3 CONTROLS OF WEATHER AND CLIMATE IN ETHIOPIA": [],
+        "2.4 CLIMATIC REGIONS AND SEASONAL VARIATION IN ETHIOPIA": [],
+        "2.5 MEASUREMENTS OF WEATHER AND CLIMATE": []
+      }
+    },
+    "History": {
+      "Unit 1 The Discipline of History and Human Evolution": {
+        "1.1 Meaning of Prehistory and History": [],
+        "1.2 The Discipline of History": [
+          "1.2 The Discipline of History",
+          "1.2.1 The importance of History",
+          "1.2.2 Historiography and Historical interpretations",
+          "1.2.3 Sources of History",
+          "1.2.4 Dating in History"
+        ],
+        "1.3 The Evolution of Human Beings": [
+          "1.3 The Evolution of Human Beings",
+          "1.3.1 Theories of Human Evolution",
+          "1.3.2 Africa and Human Evolution"
+        ],
+        "1.4 The Stone Age": [],
+        "1.5 The Emergence of States": []
+      },
+      "Unit 2 Ancient World Civilizations up to c. 500 AD": {
+        "2.1 Ancient Civilizations of Africa": [
+          "2.1 Ancient Civilizations of Africa",
+          "2.1.1 Ancient Egypt",
+          "2.1.2 Nubia"
+        ],
+        "2.2 Civilizations in Asia": [
+          "2.2 Civilizations in Asia",
+          "2.2.1 Mesopotamia",
+          "2.2.2 Persia",
+          "2.2.3 India",
+          "2.2.4 China"
+        ],
+        "2.3 Ancient Civilization of Latin America": [
+          "2.3 Ancient Civilization of Latin America",
+          "2.3.1 Maya",
+          "2.3.2 Inca"
+        ],
+        "2.4 Civilizations in Europe": [
+          "2.4 Civilizations in Europe",
+          "2.4.1 Ancient Greek Civilization",
+          "2.4.2 Ancient Roman Civilization"
+        ],
+        "2.5 Rise and spread of Christianity": []
+      },
+      "Unit 3 Peoples and States in Ethiopia and the Horn to the end of 13th C.": {
+        "3.1 Languages, Religions and Peoples of Ethiopia and the Horn": [
+          "3.1 Languages, Religions and Peoples of Ethiopia and the Horn",
+          "3.1.1 Languages Families",
+          "3.1.2 Major Religions of Ethiopia",
+          "3.1.3 Settlement Pattern of Peoples of Ethiopia"
+        ],
+        "3.2 Pre-Aksumite States and their Geographical Setting": [],
+        "3.4 Aksumite Kingdom": [],
+        "3.5 Zagwe Dynasty": [],
+        "3.6 The Sultanate of Shewa": []
+      },
+      "Unit 4 The Middle Ages and Early Modern World, c. 500 to 1750": {
+        "4.1 The Middle Ages in Europe": [
+          "4.1 The Middle Ages in Europe",
+          "4.1.1 Dark Age",
+          "4.1.2 Feudal Society",
+          "4.1.3 Byzantine Empire"
+        ],
+        "4.2 The Middle Ages in Asia": [
+          "4.2 The Middle Ages in Asia",
+          "4.2.1 The Rise and Expansion of Islam",
+          "4.2.2 The Expansion of the Ottoman Empire",
+          "4.2.3 Dynastic Cycle in China"
+        ],
+        "4.3 Development of Early Capitalism": [],
+        "4.4 The Age of Explorations and Discoveries": [],
+        "4.5 The Renaissance": [],
+        "4.6 The Reformation": [],
+        "4.7 Industrial Revolution": [],
+        "4.8 The Scientific Revolution and the Enlightenment": []
+      },
+      "Unit 5 Peoples and States of Africa to 1500": {
+        "5.1 Languages and Peoples of Africa": [],
+        "5.2 States in North Africa": [],
+        "5.3 Spread of Islam and its Impact in West Africa": [],
+        "5.4 States in Western Africa": [],
+        "5.5 Equatorial, Central and Eastern Africa": [],
+        "5.6 Southern Africa": [],
+        "5.7 Africa's Intra and Inter-continental Relations": [],
+        "5.8 Trans-Saharan trade": [],
+        "5.9 Early Contacts with the Outside World": []
+      },
+      "Unit 6 Africa and the Outside World 1500-1880": {
+        "6.1 Contact with the Outside World": [],
+        "6.2 Slavery": [],
+        "6.3 The Legitimate Trade": [],
+        "6.4 The White Settlement in South Africa": [],
+        "6.5 European Explorers and Missionaries": []
+      },
+      "Unit 7 States, Principalities, Population Movements & Interactions in Ethiopia 13th to Mid-16th C.": {
+        "7.1 The Solomonic Dynasty & the Christian Kingdom, 13th-16th C": [],
+        "7.2 The Muslim Principalities": [],
+        "7.3 Relationship Between the Christian Kingdom and the Sultanate of Adal, 1520s to 1559": [],
+        "7.4 Political and socio-economic conditions of southern and central states in Ethiopia": [],
+        "7.5 Population Movements, Expansion and Integration in Ethiopia": [],
+        "7.6 Gadaa System of the Oromo": [],
+        "7.7 Moggasa and Guddifacha": [],
+        "7.8 Egalitarian System of Governance": []
+      },
+      "Unit 8 Political, Social and Economic Processes in Ethiopia Mid-16th to Mid-19th C.": {
+        "8.1 Peoples and states of the Eastern, Central, Southern and Western Regions": [
+          "8.1 Peoples and states of the Eastern, Central, Southern and Western Regions",
+          "8.1.1 Southern states",
+          "8.1.2 Western states"
+        ],
+        "8.2 Gondarine Period": [],
+        "8.3 The Zemene-Mesafint (The Era of Warlords)": [],
+        "8.4 The Yejju Dynasty": [],
+        "8.5 The Kingdom of Shewa": []
+      },
+      "Unit 9 The Age of Revolutions 1750s to 1815": {
+        "9.1 Industrial Capitalism in Europe": [
+          "9.1 Industrial Capitalism in Europe",
+          "9.1.1 Political, Economic, and Social Effects of Industrial Revolution"
+        ],
+        "9.2 French Revolution": [],
+        "9.3 Napoleonic Era": [],
+        "9.4 American War of Independence": [],
+        "9.5 The Congress of Vienna": []
+      }
+    },
+    "Mathematics": {
+      "Unit 1 FURTHER ON SETS": {
+        "1.1 Sets and Elements": [],
+        "1.2 Set Description": [],
+        "1.3 The Notion of Sets": [],
+        "1.4 Operations on Sets": [],
+        "1.5 Application": []
+      },
+      "Unit 2 THE NUMBER SYSTEM": {
+        "2.1 Revision on Natural Numbers and Integers": [],
+        "2.2 Rational Numbers": [],
+        "2.3 Irrational Numbers": [],
+        "2.4 Real Numbers": [],
+        "2.5 Application": []
+      },
+      "Unit 3 SOLVING EQUATIONS": {
+        "3.1 Revision on Linear Equation in One Variable": [],
+        "3.2 Systems of Linear Equations in Two Variables": [],
+        "3.3 Solving Non-linear Equations": [],
+        "3.4 Applications of Equations": []
+      },
+      "Unit 4 SOLVING INEQUALITIES": {
+        "4.1 Revision on Linear Inequalities in One Variable": [],
+        "4.2 Systems of Linear Inequalities in Two Variables": [],
+        "4.3 Inequalities Involving Absolute Value": [],
+        "4.4 Quadratic Inequalities": [],
+        "4.5 Applications of Inequalities": []
+      },
+      "Unit 5 INTRODUCTION TO TRIGONOMETRY": {
+        "5.1 Revision on Right-angled Triangles": [],
+        "5.2 Trigonometric Ratios": []
+      },
+      "Unit 6 REGULAR POLYGONS": {
+        "6.1 Sum of Interior Angles of a Convex Polygon": [],
+        "6.2 Sum of Exterior Angles of a Convex Polygon": [],
+        "6.3 Measures of Each Interior Angle and Exterior Angle of a Regular Polygon": [],
+        "6.4 Properties of Regular Polygons": []
+      }
+    },
+    "Physics": {
+      "Unit 1 Physics and Human Society": {
+        "1.1 Definition and Nature of Physics": [],
+        "1.2 Branches of Physics": [],
+        "1.3 Related Fields to Physics": [],
+        "1.4 Historical Issues and Contributors": []
+      },
+      "Unit 2 Physical Quantities": {
+        "2.1 Scales, Standards, Units (prefixes)": [],
+        "2.2 Measurement and Safety": [],
+        "2.3 Classification of Physical Quantities": [],
+        "2.4 Unit conversion": []
+      },
+      "Unit 3 Motion in a Straight Line": {
+        "3.1 Position, Distance and Displacement": [],
+        "3.2 Average Speed and Instantaneous Speed": [],
+        "3.3 Average Velocity and Instantaneous Velocity": [],
+        "3.4 Acceleration": [],
+        "3.5 Uniform Motion": [],
+        "3.6 Graphical Representation of Motion": []
+      },
+      "Unit 4 Force, Work, Energy and Power": {
+        "4.1 The Concept of Force": [],
+        "4.2 Newton's Laws of Motion": [],
+        "4.3 Forces of Friction": [],
+        "4.4 The Concept of Work": [],
+        "4.5 Kinetic and Potential Energies": [],
+        "4.6 Power": []
+      },
+      "Unit 5 Simple Machines": {
+        "5.1 Simple Machines and their Purposes": [],
+        "5.2 Simple Machines at Home": [],
+        "5.3 Simple Machines at Work Place": [],
+        "5.4 Classification of Simple Machines": [],
+        "5.5 Mechanical Advantage, Velocity Ratio and Efficiency of Simple Machine": [],
+        "5.6 Designing Simple Machine": []
+      },
+      "Unit 6 Mechanical Oscillation and Sound Wave": {
+        "6.1 Common Characteristics of Waves": [],
+        "6.2 String, Pendulum and Spring": [],
+        "6.3 Propagation of Waves and Energy Transmission": [],
+        "6.4 Sound Waves": [],
+        "6.5 Superposition of Waves": [],
+        "6.6 Characteristics of Sound Waves": []
+      },
+      "Unit 7 Temperature and Thermometry": {
+        "7.1 Temperature and Our Life": [],
+        "7.2 Extreme Temperature Safety": [],
+        "7.3 Temperature Change and its Effects": [],
+        "7.4 Measuring Temperature with Different Thermometric Scales": [],
+        "7.5 Types of Thermometers and Their Use": [],
+        "7.6 Conversion between Temperature Scales": [],
+        "7.7 Thermal Expansion of Materials": []
+      }
+    }
+  },
+  "Grade 10": {
+    "Biology": {
+      "Unit 1 Sub-fields of Biology": {
+        "1.1 Sub-fields of Biology": [],
+        "1.2 Pure and applied fields of biology": [],
+        "1.3 Major discoveries that revolutionized biology": [],
+        "1.4 The contributions of biological discoveries to society and the environment": [],
+        "1.5 Ethiopian biologists and their contributions": []
+      },
+      "Unit 2 Plants": {
+        "2.1 Characteristics of plants": [],
+        "2.10 Medicinal plants": [],
+        "2.11 Renowned Ethiopian Botanist": [],
+        "2.2 Flowering and non - flowering plants": [],
+        "2.3 Structure and function of plant parts": [
+          "2.3 Structure and function of plant parts",
+          "2.3.1 The internal structure of a leaf",
+          "2.3.2 The internal structure of a stem",
+          "2.3.3 The internal structure of a root"
+        ],
+        "2.4 Reproduction in plants": [
+          "2.4 Reproduction in plants",
+          "2.4.2 Reproductive structure and life cycle of flowering plants",
+          "2.4.3 Pollination"
+        ],
+        "2.5 Seeds": [],
+        "2.6 Seed dispersal and germination": [
+          "2.6 Seed dispersal and germination",
+          "2.6.1 Seed dispersal",
+          "2.6.2 Germination of seed"
+        ],
+        "2.7 Photosynthesis": [
+          "2.7 Photosynthesis",
+          "2.7.1 The photosynthetic apparatus",
+          "2.7.2 The light absorbing system in chloroplast",
+          "2.7.3 Mechanism of photosynthesis",
+          "2.7.4 Testing a leaf for starch"
+        ],
+        "2.8 Transport in plant": [
+          "2.8 Transport in plant",
+          "2.8.1 Transporting systems in plants",
+          "2.8.2 Mechanism of transport in plant"
+        ],
+        "2.9 Response in plants": []
+      },
+      "Unit 3 Biochemical Molecules": {
+        "3.1 Biochemical Molecules": [
+          "3.1 Biochemical Molecules",
+          "3.1.1 Inorganic molecule Water",
+          "3.1.2 Inorganic ions",
+          "3.1.3 Organic molecules"
+        ]
+      },
+      "Unit 4 Cell Reproduction": {
+        "4.1 Cell cycle": [],
+        "4.2 The Cell division": [
+          "4.2 The Cell division",
+          "4.2.1 Mitosis",
+          "4.2.2 Meiosis"
+        ],
+        "4.3 Renowned Ethiopian Geneticist": []
+      },
+      "Unit 5 Human Biology": {
+        "5. 5 The immune system": [],
+        "5.1 The Digestive System": [],
+        "5.2 The circulatory and lymphatic system": [
+          "5.2 The circulatory and lymphatic system",
+          "5.2.1 Blood Donation",
+          "5.2.2 Diseases of the circulatory and lymphatic systems"
+        ],
+        "5.3 The breathing system": [],
+        "5.4 The Human Urinary system": [],
+        "5.5 The immune system": [],
+        "5.6 Renowned Physicians in Ethiopia": []
+      },
+      "Unit 6 Ecological Interaction": {
+        "6.1 Trophic Levels": [
+          "6.1 Trophic Levels",
+          "6.1.1 Food chain and food web",
+          "6.1.2 Flow of energy and matter through ecosystem"
+        ],
+        "6.2 Cycling of Materials in an Ecosystem": [
+          "6.2 Cycling of Materials in an Ecosystem",
+          "6.2.2 Carbon cycle",
+          "6.2.3 Nitrogen cycle",
+          "6.2.4 Phosphorus cycle"
+        ]
+      }
+    },
+    "Chemistry": {
+      "Unit 1 CHEMICAL REACTIONS AND STOICHIOMETRY": {
+        "1.1 Introduction": [],
+        "1.2 Chemical Equations": [],
+        "1.3 Types of Chemical Reactions": [],
+        "1.4 Oxidation and Reduction Reactions": [],
+        "1.5 Molecular and Formula Masses, the Mole Concept and Chemical Formulas": [],
+        "1.6 Stoichiometry": []
+      },
+      "Unit 2 SOLUTIONS": {
+        "2.1 Heterogeneous and Homogeneous Mixtures": [],
+        "2.2 The Solution Process": [],
+        "2.3 Solubility as an Equilibrium Process": [],
+        "2.4 Ways of Expressing Concentration of Solution": [],
+        "2.5 Preparation of Solutions": [],
+        "2.6 Solution Stoichiometry": [],
+        "2.7 Describing Reactions in Solution": []
+      },
+      "Unit 3 IMPORTANT INORGANIC COMPOUNDS": {
+        "3.1 Introduction": [],
+        "3.2 Oxides": [],
+        "3.3 Acids": [],
+        "3.4 Bases": [],
+        "3.5 Salts": []
+      },
+      "Unit 4 ENERGY CHANGES AND ELECTROCHEMISTRY": {
+        "4.1 Introduction": [],
+        "4.2 Energy Changes in Electrochemistry": [],
+        "4.3 Electrochemical Cells": [],
+        "4.4 Electrolysis": []
+      },
+      "Unit 5 METALS AND NONMETALS": {
+        "5.1 Introduction": [],
+        "5.2 General Properties of Metals and Production of Some Metals": [],
+        "5.3 Production of Some Important Nonmetals": []
+      },
+      "Unit 6 HYDROCARBONS AND THEIR NATURAL SOURCES": {
+        "6.1 Introduction": [],
+        "6.2 Saturated Hydrocarbons Alkanes ($C_{n}H_{2n+2}$)": [],
+        "6.3 Unsaturated Hydrocarbons Alkenes, Alkynes and Aromatic Hydrocarbons": [],
+        "6.4 Aromatic Hydrocarbons Benzene": [],
+        "6.5 Natural Sources of Hydrocarbons": []
+      }
+    },
+    "Economics": {
+      "Unit 1 Theory of Consumer Behaviour": {
+        "1.1 The Concept of Utility": [
+          "1.1 The Concept of Utility"
+        ],
+        "1.2 The Cardinal Utility Theory": [],
+        "1.3 The Consumer Maximization Problem": [],
+        "1.4 Introduction to the Ordinal Utility Theory": [
+          "1.4 Introduction to the Ordinal Utility Theory"
+        ]
+      },
+      "Unit 2 Theories of Demand and Supply": {
+        "2.1 Theory of Demand": [],
+        "2.2 Theory of Supply": [],
+        "2.3 Market Equilibrium": [],
+        "2.4 Elasticities of Demand and Supply": []
+      },
+      "Unit 3 Theories of Production and Cost": {
+        "3.1 Theory of Production": [],
+        "3.2 Theory of Cost": []
+      },
+      "Unit 4 Market Structure": {
+        "4.1 Perfectly Competitive Markets": [],
+        "4.2 Pure Monopoly Market": [],
+        "4.3 Monopolistically Competitive Market": [],
+        "4.4 Oligopoly Market": []
+      },
+      "Unit 5 Banking and Finance": {
+        "5.1 Introduction to Financial Intermediaries": [],
+        "5.2 Introduction to Financial Markets": [],
+        "5.3 Introduction to Financial Institutions": [],
+        "5.4 Historical Development of Banks in Ethiopia": [],
+        "5.5 Micro-finance Institutions": [],
+        "5.6 Electronic Banking (e-banking)": [],
+        "5.7 Indigenous Financial Institutions": []
+      },
+      "Unit 6 Economic Growth": {
+        "6.1 Review of Macroeconomic Variables": [],
+        "6.2 Definition and Measurement of Economic Growth": [],
+        "6.3 Sources of Economic Growth": [],
+        "6.4 The Weaknesses of Using GDPGDP Per Capita": [],
+        "6.5 The Business Cycle and Its Phases": [
+          "6.5 The Business Cycle and Its Phases"
+        ]
+      },
+      "Unit 7 The Ethiopian Economy": {
+        "7.1 Components of Gross Domestic Product (GDP)": [
+          "7.1 Components of Gross Domestic Product (GDP)"
+        ],
+        "7.2 Real GDP Vs Nominal GDP": [
+          "7.2 Real GDP Vs Nominal GDP"
+        ],
+        "7.3 The Agricultural Sector in the Ethiopian Economy": [],
+        "7.4 The Industrial Sector in the Ethiopian Economy": [],
+        "7.5 The Service Sector in the Ethiopian Economy": [],
+        "7.6 Agriculture versus Industrial Development": []
+      },
+      "Unit 8 Business Startups and Innovation": {
+        "8.1 Innovation": [],
+        "8.2 Business Startups": [],
+        "8.3 Types of Businesses Organizations": [],
+        "8.4 Business Feasibility Analysis": [
+          "8.4 Business Feasibility Analysis"
+        ]
+      }
+    },
+    "English": {
+      "Adjectives & Adverbs": [
+        "Adjectives & Adverbs"
+      ],
+      "Clauses & Relative Clauses": [
+        "Clauses & Relative Clauses"
+      ],
+      "Conditionals": [
+        "Conditionals"
+      ],
+      "Conjunctions & Connectives": [
+        "Conjunctions & Connectives"
+      ],
+      "Functional Language": [
+        "Functional Language"
+      ],
+      "Grammar & Syntax": [
+        "Grammar & Syntax"
+      ],
+      "Modals & Auxiliaries": [
+        "Modals & Auxiliaries"
+      ],
+      "Nouns & Punctuation": [
+        "Nouns & Punctuation"
+      ],
+      "Passive Voice": [
+        "Passive Voice"
+      ],
+      "Prepositions & Phrasal Verbs": [
+        "Prepositions & Phrasal Verbs"
+      ],
+      "Pronouns & Determiners": [
+        "Pronouns & Determiners"
+      ],
+      "Questions & Question Tags": [
+        "Questions & Question Tags"
+      ],
+      "Reported Speech": [
+        "Reported Speech"
+      ],
+      "Speaking & Dialogue": [
+        "Speaking & Dialogue"
+      ],
+      "Subject-Verb Agreement": [
+        "Subject-Verb Agreement"
+      ],
+      "Tenses & Verb Forms": [
+        "Tenses & Verb Forms"
+      ],
+      "Vocabulary & Idioms": [
+        "Vocabulary & Idioms"
+      ],
+      "Writing & Composition": [
+        "Writing & Composition"
+      ],
+      "Reading Comprehension": {
+        "detail_and_facts": [
+          "detail_and_facts"
+        ],
+        "inference_and_logic": [
+          "inference_and_logic"
+        ],
+        "main_idea_and_purpose": [
+          "main_idea_and_purpose"
+        ],
+        "tone_rhetoric_strategy": [
+          "tone_rhetoric_strategy"
+        ],
+        "vocabulary_in_context": [
+          "vocabulary_in_context"
+        ]
+      }
+    },
+    "Geography": {
+      "UNIT EIGHT GEOSPATIAL INFORMATION AND DATA PROCESSING": {
+        "8.1 Basic Concepts of Geospatial Information": [],
+        "8.2 Sources and Tools of Geographic Data": [],
+        "8.3 Geographic Data Representations": [],
+        "8.4 Advances in Mapmaking and the Birth of Geographic Information System": [],
+        "8.5 Making and Interpretation of Graphs, Charts and Diagrams": []
+      },
+      "UNIT FIVE MAJOR ECONOMIC AND CULTURAL ACTIVITIES OF AFRICA": {
+        "5.1 Overview of Employment Structure in the World": [],
+        "5.2 Major Economic Activities in Africa": [],
+        "5.3 Possible Solutions to the Problem of Unemployment": [],
+        "5.4 Africa's Agenda 2063 and Its Implications": [],
+        "5.5 Africa's Agenda 2063 Vis-À-Vis Sustainable Development Goals (SDGs)": [],
+        "5.6 Linguistic and Religious Diversity in Africa": []
+      },
+      "UNIT FOUR POPULATION OF AFRICA": {
+        "4.1 Overview of World Population Growth and Size": [],
+        "4.2 Africa's Major Demographic Trends": [],
+        "4.3 Population Structure": [],
+        "4.4 Distribution and Density of Africa's Population": [],
+        "4.5 Urban and Rural Settlement Patterns in Africa": [],
+        "4.6 Health and Disease in Ethiopia": []
+      },
+      "UNIT ONE LANDFORMS OF AFRICA": {
+        "1.1 Overview of the World's Major Landforms": [],
+        "1.2 Location and Related Features of Africa": [],
+        "1.3 Major Landforms of Africa": []
+      },
+      "UNIT SEVEN GEOGRAPHIC ISSUES AND PUBLIC CONCERNS IN AFRICA": {
+        "7.1 Unplanned Urbanization": [],
+        "7.2 Migration - Factors and Impacts on Africa": [],
+        "7.3 Coastal Pollution in Africa": []
+      },
+      "UNIT SIX HUMAN - NATURAL ENVIRONMENT INTERACTIONS": {
+        "6.1 Overview of Global Population Change": [],
+        "6.2 Human-environment Relationship": [],
+        "6.3 Indigenous Knowledge in Conservation of Natural Resources in Africa": []
+      },
+      "UNIT THREE NATURAL RESOURCE BASE OF AFRICA": {
+        "3.1 Overview of Major Natural Resources of the World": [],
+        "3.2 Major Drainage and Water Resources in Africa": [],
+        "3.3 Main Types of Soils and Mineral Resources in Africa": [],
+        "3.4 Major Vegetation and Wildlife of Africa": []
+      },
+      "UNIT TWO CLIMATE OF AFRICA": {
+        "2.1 Overview of World Climatic Regions and Types": [],
+        "2.2 Climate Types and Zones of Africa": [],
+        "2.3 Benefits of Climate for Life of People of Africa": [],
+        "2.4 Climate Change and its Challenges to Africa's Development Vision": []
+      }
+    },
+    "History": {
+      "Unit 1 Development of Capitalism and Nationalism 1815-1914": {
+        "1.1 Features of Capitalism": [],
+        "1.2 Features of Nationalism and Formation of Nation States": [
+          "1.2 Features of Nationalism and Formation of Nation States",
+          "1.2.1 Unification of Italy",
+          "1.2.2 Unification of Germany",
+          "1.2.3 The American Civil War",
+          "1.2.4 Nationalism and the Eastern Question"
+        ],
+        "1.3 Nationalism": []
+      },
+      "Unit 2 Africa & the Colonial Experience (1880 -1960s)": {
+        "2.1 General Background to Colonialism": [],
+        "2.2 The Motives of European Colonialism": [],
+        "2.3 Scramble for Africa and the Berlin Conference": [
+          "2.3 Scramble for Africa and the Berlin Conference",
+          "2.3.1 Berlin Conference 1884-1885"
+        ],
+        "2.4 Colonial Policies and Administration": [
+          "2.4 Colonial Policies and Administration",
+          "2.4.1 Company Rule",
+          "2.4.2 Direct Rule and Assimilation",
+          "2.4.3 Indirect Rule",
+          "2.4.4 Settlers Rule"
+        ],
+        "2.5 Early African Resistance Movements Against Colonialism": [
+          "2.5 Early African Resistance Movements Against Colonialism",
+          "2.5.1 Resistance in West Africa",
+          "2.5.2 Resistances in East Africa",
+          "2.5.3 Resistances in South Africa",
+          "2.5.4 Resistances in North Africa"
+        ],
+        "2.6 Impacts of Colonial Rule on Africa": [
+          "2.6 Impacts of Colonial Rule on Africa",
+          "2.6.1 Political impacts",
+          "2.6.2 Economic impacts",
+          "2.6.3 Social impacts"
+        ]
+      },
+      "Unit 3 Social, Economic & Political Developments in Ethiopia mid 19th to 1941": {
+        "3.1 Long Distance Trade in the 19th Century and the Cottage Industry": [
+          "3.1 Long Distance Trade in the 19th Century and the Cottage Industry",
+          "3.1.1 The Trade Routes, People's Interaction, Major Market Centres, the Medium of Exchange, and Trade Items",
+          "3.1.2 The Role of Cottage Industries"
+        ],
+        "3.2 The Making of Modern Ethiopian State 1855-1913": [],
+        "3.3 External Aggressions and the Unity of Ethiopian People in Defense of National Sovereignty, 1871-1896": [],
+        "3.4 Inception of Power Struggle among the Ruling Elites, 1906-1935": [],
+        "3.5 Fascist Italian Aggression and Patriotic Resistance": []
+      },
+      "Unit 4 Society and Politics in the Age of World Wars 1914-1945": {
+        "4.1 The First World War Causes and Consequence": [],
+        "4.2 The October 1917 Russian Revolution Causes and Results": [],
+        "4.3 The League of Nations": [],
+        "4.4 The Worldwide Economic Crisis": [],
+        "4.5 The Rise of Fascism in Italy, Nazism in Germany and Militarism in Japan": [],
+        "4.6 The Second World War 1939-45": []
+      },
+      "Unit 5 Global and Regional Developments Since 1945": {
+        "5.1 The United Nations Organization Formation, Mission, Principles and Achievements": [],
+        "5.2 The Rise of the Superpowers and the Beginning of the Cold War": [],
+        "5.3 Situations in Asia During the Cold War Japan, Korea, China, Vietnam": [],
+        "5.4 Non-Aligned Movement NAM": [],
+        "5.5 The Arab-Israeli Conflict": [],
+        "5.6 The Collapse of the Soviet Union": []
+      },
+      "Unit 6 Ethiopia Internal Developments and External Influences from 1941 to 1991": {
+        "6.1 Major Administrative Reforms and Socio-Economic Conditions in the Post-Liberation Period": [
+          "6.1 Major Administrative Reforms and Socio-Economic Conditions in the Post-Liberation Period",
+          "6.1.1 External Influences",
+          "6.1.2 Administrative Reforms",
+          "6.1.3 The 1955 Constitution",
+          "6.1.4 Agriculture, Land Tenure and Tenancy",
+          "6.1.5 Trade, Industry, Financial Sector, Education, Transport and Communication, and Health"
+        ],
+        "6.2 Early Opposition Movements against the Imperial Rule": [
+          "6.2 Early Opposition Movements against the Imperial Rule",
+          "6.2.1 Peasant Revolts",
+          "6.2.2 The Coup of 1960",
+          "6.2.3 The Ethiopian Student Movement"
+        ],
+        "6.3 The Ethiopian Revolution and the Fall of the Monarchy": [
+          "6.3 The Ethiopian Revolution and the Fall of the Monarchy",
+          "6.3.1 Deposition of the Emperor and Emergence of the Derg",
+          "6.3.2 Socio-Economic and Political Reforms of the Derg"
+        ],
+        "6.4 The Ethio-Somalia War and Foreign Influences, the Question of Eritrea, and the Fall of the Derg": [
+          "6.4 The Ethio-Somalia War and Foreign Influences, the Question of Eritrea, and the Fall of the Derg",
+          "6.4.1 The Ethio-Somalia War of 1977",
+          "6.4.2 The Question of Eritrea & the Armed Struggle up to Referendum"
+        ]
+      },
+      "Unit 7 Africa Since 1960": {
+        "7.1 Rise of Independent States in Africa": [
+          "7.1 Rise of Independent States in Africa",
+          "7.1.1 National Liberation Movements in North Africa",
+          "7.1.2 National Liberation Movements in West Africa",
+          "7.1.3 National Liberation Movements in East and Central Africa",
+          "7.1.4 National Liberation Movements in Southern Africa",
+          "7.1.5 Apartheid in South Africa",
+          "7.1.6 Pan-Africanism and the OAU",
+          "7.1.7 Successes and Failures of the OAU"
+        ],
+        "7.2 Struggle for Economic Independence": [],
+        "7.3 Major Issues in Contemporary Africa": []
+      },
+      "Unit 8 Post-1991 Developments in Ethiopia": {
+        "8.1 Transitional Government of Ethiopia (TGE)": [
+          "8.1 Transitional Government of Ethiopia (TGE)",
+          "8.1.1 The 1991 Transitional Charter and the Formation of TGE",
+          "8.1.2 The 1995 Constitution and the Formation of the FDRE"
+        ],
+        "8.2 Hydro-Political History of the Nile(Abay) Basin and Development Issues": [
+          "8.2 Hydro-Political History of the Nile(Abay) Basin and Development Issues",
+          "8.2.1 Hydro-Political History of the Nile(Abay) Basin",
+          "8.2.2 Development Issues & Challenges of Democratization Process in Ethiopia"
+        ]
+      },
+      "Unit 9 Knowledge and Heritages of Indigenous Ethiopia": {
+        "9.1 Indigenous Knowledge": [
+          "9.1 Indigenous Knowledge",
+          "9.1.1 The Role of Indigenous Knowledge for overall Development; Characteristics of Indigenous Knowledge",
+          "9.1.2 Characteristics of Indigenous Knowledge",
+          "9.1.3 Some Specific and Unique Knowledge Systems in Ethiopia within a Particular Cultural Group and Regions"
+        ],
+        "9.2 Heritages of Ethiopia": [
+          "9.2 Heritages of Ethiopia",
+          "9.2.1 Meaning and Values of Heritages",
+          "9.2.2 Types of Heritages"
+        ]
+      }
+    },
+    "Mathematics": {
+      "Unit 1 Relations and Functions": {
+        "1.1 Relations": [],
+        "1.2 Functions": [],
+        "1.3 Applications of Relations and Functions": []
+      },
+      "Unit 2 Polynomial Functions": {
+        "2.1 Definition of Polynomial Function": [],
+        "2.2 Operations on polynomial functions": [],
+        "2.3 Theorem on polynomial functions": [],
+        "2.4 Zeros of polynomial functions": [],
+        "2.5 Graphs of polynomial functions": [],
+        "2.6 Applications": []
+      },
+      "Unit 3 Exponential and Logarithmic Functions": {
+        "3.1 Exponents and Logarithms": [],
+        "3.2 The Exponential Functions and Their Graphs": [],
+        "3.3 The Logarithmic Functions and Their Graphs": [],
+        "3.4 Solving Exponential and Logarithmic Equations": [],
+        "3.5 Relation between Exponential and Logarithmic functions": [],
+        "3.6 Applications": []
+      },
+      "Unit 4 Trigonometric Functions": {
+        "4.1 Radian Measure of angle": [],
+        "4.2 Basic Trigonometric Function": [],
+        "4.3 Trigonometric Identities & Equation": [],
+        "4.4 Application": []
+      },
+      "Unit 5 Circles": {
+        "5.1 Symmetrical properties of circles": [],
+        "5.2 Angle properties of circles": [],
+        "5.3 Arc length, perimeters and areas of segments and sectors Arc length": [],
+        "5.4 Theorems on angles and arcs determined by lines intersecting inside, on and outside a circle": []
+      },
+      "Unit 6 Solid Figures": {
+        "6.1 Revision of Cylinders and Prisms": [],
+        "6.2 Pyramids, cones and Spheres": [],
+        "6.3 Frustum of pyramids and cones": [],
+        "6.4 Surface areas and volumes of composed solids": [],
+        "6.5 Applications": []
+      },
+      "Unit 7 Coordinate Geometry": {
+        "7.1 Distance between two points": [],
+        "7.2 Division of a line segment": [],
+        "7.3 Equation of a line": [],
+        "7.4 Slopes of parallel and perpendicular lines": [],
+        "7.5 Equation of a Circle": [],
+        "7.6 Applications": []
+      }
+    },
+    "Physics": {
+      "Unit 1 Vector Quantities": {
+        "1.1 Scalars and Vectors": [],
+        "1.2 Vector representations": [],
+        "1.3 Vector addition and subtraction": [],
+        "1.4 Graphical method of vector addition": [],
+        "1.5 Vector resolution": []
+      },
+      "Unit 2 Uniformly Accelerated Motion": {
+        "2.1 Position and Displacement": [],
+        "2.2 Average velocity and instantaneous velocity": [],
+        "2.3 Acceleration": [],
+        "2.4 Equations of motion with constant acceleration": [],
+        "2.5 Graphical representation of uniformly accelerated motion": [],
+        "2.6 Relative velocity in one dimension": []
+      },
+      "Unit 3 Elasticity and Static Equilibrium of Rigid Body": {
+        "3.1 Elasticity and plasticity": [],
+        "3.2 Density and specific gravity": [],
+        "3.3 Stress and Strain": [],
+        "3.4 The Young Modulus": [],
+        "3.5 Static equilibrium": [
+          "3.5 Static equilibrium",
+          "3.5.1 First condition of equilibrium",
+          "3.5.2 Second condition of equilibrium"
+        ]
+      },
+      "Unit 4 Static and Current Electricity": {
+        "4.1 Charges in Nature": [],
+        "4.10 Voltmeter and ammeter connection in a circuit": [],
+        "4.11 Electrical safety in general and local context": [],
+        "4.12 Electric projects": [],
+        "4.2 Methods of Charging a Body": [],
+        "4.3 The electroscope": [],
+        "4.4 Electrical Discharge": [],
+        "4.5 Coulomb's law of electrostatics": [],
+        "4.6 The electric field": [],
+        "4.7 Electric circuits": [],
+        "4.8 Current, Voltage, and Ohm's Law": [],
+        "4.9 Combination of resistors in a circuit": []
+      },
+      "Unit 5 Magnetism": {
+        "5.1 Magnet": [],
+        "5.2 Magnetic Field": [],
+        "5.3 The Earth's magnetic field and the compass": [],
+        "5.4 Magnetic field of a current-carrying conductor": [],
+        "5.5 Magnetic force on a moving charge placed in a uniform magnetic field": [],
+        "5.6 Magnetic force on a current-carrying wire": [],
+        "5.7 Magnetic force between two parallel current-carrying wires": [],
+        "5.8 Applications of magnetism": []
+      },
+      "Unit 6 Electromagnetic Waves and Geometrical Optics": {
+        "6.1 Electromagnetic (EM) waves": [],
+        "6.2 EM Spectrum": [],
+        "6.3 Light as a wave": [],
+        "6.4 Laws of reflection & refraction": [],
+        "6.5 Mirrors and lenses": [],
+        "6.6 Human eye and optical instruments": [],
+        "6.7 Primary colors of light and human vision": [],
+        "6.8 Color addition of light": [],
+        "6.9 Color subtraction of light using filters": []
+      }
+    }
+  },
+  "Grade 11": {
+    "Biology": {
+      "Unit Five The human body systems": {
+        "5.1 Human Musculoskeletal Systems": [
+          "5.1 Human Musculoskeletal Systems",
+          "5.1.2 Mechanism of actions of skeletal muscles",
+          "5.1.3 The human axial and appendicular skeletons",
+          "5.1.4 Joints"
+        ],
+        "5.2 The reproductive system": [
+          "5.2 The reproductive system",
+          "5.2.1 Human reproductive system (Male and Female)",
+          "5.2.2 Gametogenesis",
+          "5.2.3 Fertilization and pregnancy",
+          "5.2.4 Mechanism of action of contraceptives",
+          "5.2.5 Causes of infertility in humans",
+          "5.2.6 The major sexually transmitted infections (STIs) in Ethiopia",
+          "5.2.8 Epidemiology of STIs in Ethiopia"
+        ],
+        "5.3 Harmful traditional practices": [
+          "5.3 Harmful traditional practices",
+          "5.3.1 Harmful traditional practices"
+        ],
+        "5.4 Family planning": [
+          "5.4 Family planning"
+        ],
+        "5.5 Effects of alcohol use, chewing Khat, cannabis and other drug uses on STIs transmission and unwanted pregnancy": [
+          "5.5 Effects of alcohol use, chewing Khat, cannabis and other drug uses on STIs transmission and unwanted pregnancy"
+        ]
+      },
+      "Unit Four Genetics": {
+        "4.1 The genetic materials": [],
+        "4.10 Genetic testing and counseling": [],
+        "4.11 Gene therapy": [],
+        "4.12 Breeding": [
+          "4.12 Breeding",
+          "4.12.1 Indigenous knowledge of Ethiopian farmers"
+        ],
+        "4.13 Bioinformatics introduction": [],
+        "4.2 The structure and function of DNA and RNA": [
+          "4.2 The structure and function of DNA and RNA",
+          "4.2.1 The Structure and function of DNA",
+          "4.2.2 The structure and function of RNA",
+          "4.2.3 DNA replication"
+        ],
+        "4.3 The process of cell division": [
+          "4.3 The process of cell division",
+          "4.3.1 Cell Division"
+        ],
+        "4.4 Protein synthesis": [],
+        "4.5 Mendelian inheritance": [
+          "4.5 Mendelian inheritance",
+          "4.5.1 Mendelian crosses",
+          "4.5.2 Monohybrid cross",
+          "4.5.3 Dihybrid Cross",
+          "4.5.4 Test Crosses"
+        ],
+        "4.6 Sex determination": [],
+        "4.7 Non-Mendelian inheritance": [
+          "4.7 Non-Mendelian inheritance",
+          "4.7.1 Co-dominance, Incomplete dominance and Multiple alleles",
+          "4.7.2 Rh factor inheritance in humans and its medical importance",
+          "4.7.3 Sex-linked inheritance in humans",
+          "4.7.4 Environmental effects on phenotype"
+        ],
+        "4.8 Human pedigree analysis and its importance": [],
+        "4.9 Genetic disorders": []
+      },
+      "Unit One Biology and Technology": {
+        "1.1 Learning from nature": [],
+        "1.2 Biology and technology": [
+          "1.2 Biology and technology",
+          "1.2.1 The benefits of biology to technology",
+          "1.2.2 Uses of technology in biology"
+        ],
+        "1.3 Impacts of biology and technology on society and the natural world": [
+          "1.3 Impacts of biology and technology on society and the natural world",
+          "1.3.1 Impacts of biology on the society and the natural world",
+          "1.3.2 Impacts of technology on the society and the natural world"
+        ],
+        "1.4 Ethical issues in biology": [
+          "1.4 Ethical issues in biology",
+          "1.4.1 Ethical treatment of plants and animals during biological studies"
+        ]
+      },
+      "Unit Six Population and natural resources": {
+        "6.1.1 Population size, density and dispersal": [],
+        "6.1.2 Exponential and logistic growth in populations": [],
+        "6.1.3 Demographic structure": [],
+        "6.1.4 Population regulation": [],
+        "6.2 Natural resources": [
+          "6.2 Natural resources",
+          "6.2.1 Renewable",
+          "6.2.2 Non-renewable"
+        ],
+        "6.3 Conservation of natural resources in Ethiopia": [],
+        "6.4 Impact of traffic accident on wild and domestic animals": [],
+        "6.5 Impact of human activities on the environment": [
+          "6.5 Impact of human activities on the environment",
+          "6.5.3 Global warming",
+          "6.5.4 Ozone layer depletion",
+          "6.5.5 Acid rain",
+          "6.5.6 Loss of Biodiversity",
+          "6.5.7 Toxic bioaccumulation"
+        ],
+        "6.6 Indigenous conservation practices in Ethiopia": []
+      },
+      "Unit Three Enzymes": {
+        "3.1 What are enzymes": [],
+        "3.10 Malting in Ethiopian tradition": [
+          "3.10 Malting in Ethiopian tradition",
+          "3.10.1 Steps of modern malting",
+          "3.10.2 Why is malting for",
+          "3.10.3 Traditional malting for local alcohol production"
+        ],
+        "3.11 Renowned Biochemists in Ethiopia": [],
+        "3.2 Properties and functions of enzymes": [
+          "3.2 Properties and functions of enzymes",
+          "3.2.1 General properties of an enzyme",
+          "3.2.2 The function of enzymes"
+        ],
+        "3.3 Protein structures": [],
+        "3.4 Enzyme substrate models": [
+          "3.4 Enzyme substrate models",
+          "3.4.1 Enzyme-substrate binding models",
+          "3.4.2 Enzymatic transition state"
+        ],
+        "3.5 Enzyme regulation": [],
+        "3.6 Types of enzymes": [
+          "3.6 Types of enzymes",
+          "3.6.1 Enzyme structural classification",
+          "3.6.2 Basic classification of enzymes"
+        ],
+        "3.7 Factors affecting enzyme action": [
+          "3.7 Factors affecting enzyme action",
+          "3.7.1 Description on factors affecting enzymatic actions"
+        ],
+        "3.8 Enzyme kinetics": [],
+        "3.9 Application of enzymes in Industries and their benefits": [
+          "3.9 Application of enzymes in Industries and their benefits",
+          "3.9.1 Uses of enzyme application"
+        ]
+      },
+      "Unit Two Animals": {
+        "2.1 Characteristics of animals": [],
+        "2.2 Invertebrates and Vertebrates": [
+          "2.2 Invertebrates and Vertebrates",
+          "2.2.1 Invertebrate Animals",
+          "2.2.2 Vertebrate Animals"
+        ],
+        "2.3 Reproduction in Animals": [
+          "2.3 Reproduction in Animals",
+          "2.3.2 Sexual reproduction in animals",
+          "2.3.3 Reproduction in insects (complete and incomplete metamorphosis)",
+          "2.3.4 Reproduction in Frog",
+          "2.3.5 Reproduction in Crocodiles",
+          "2.3.6 Reproduction in Birds",
+          "2.3.7 Reproduction in rat"
+        ],
+        "2.4 The economic importance of animals (insects)": [
+          "2.4 The economic importance of animals (insects)",
+          "2.4.1 Beneficial aspects of insects",
+          "2.4.2 Harmful aspects of insects"
+        ],
+        "2.5 Animal Behavior": [
+          "2.5 Animal Behavior",
+          "2.5.1 Types of Animal Behavior",
+          "2.5.2 Patterns of Behavior"
+        ],
+        "2.6 Homeostasis in animals": [
+          "2.6 Homeostasis in animals",
+          "2.6.1 Thermoregulation",
+          "2.6.2 Osmoregulation",
+          "2.6.3 Blood Sugar Regulation",
+          "2.6.4 Control of homeostasis"
+        ],
+        "2.7 Renowned zoologists in Ethiopia": []
+      }
+    },
+    "Chemistry": {
+      "Unit 1 ATOMIC STRUCTURE AND PERIODIC PROPERTIES OF THE ELEMENTS": {
+        "1.1 Introduction": [],
+        "1.2 Dalton's Atomic Theory and the Modern Atomic Theory": [
+          "1.2 Dalton's Atomic Theory and the Modern Atomic Theory",
+          "1.2.2 Postulates of Modern Atomic Theory"
+        ],
+        "1.3 Early Experiments to Characterize the Atom": [
+          "1.3 Early Experiments to Characterize the Atom",
+          "1.3.1 The Discovery of the Electron",
+          "1.3.2 Radioactivity and the Discovery of the Nucleus"
+        ],
+        "1.4 Make-up of the Nucleus": [
+          "1.4 Make-up of the Nucleus",
+          "1.4.1 Subatomic Particles",
+          "1.4.2 Atomic Mass and Isotopes"
+        ],
+        "1.5 Electromagnetic Radiation and Atomic Spectra": [
+          "1.5 Electromagnetic Radiation and Atomic Spectra",
+          "1.5.1 Electromagnetic Radiation",
+          "1.5.2 The Quantum Theory and Photon",
+          "1.5.3 Atomic Spectra",
+          "1.5.4 The Bohr Model of the Hydrogen Atom",
+          "1.5.5 Limitations of the Bohr Model",
+          "1.5.6 The Wave-Particle Duality of Matter and Energy"
+        ],
+        "1.6 The Quantum Mechanical Model of the Atom": [
+          "1.6 The Quantum Mechanical Model of the Atom",
+          "1.6.1 The Heisenberg's Principle",
+          "1.6.2 Quantum Numbers",
+          "1.6.3 Shapes of Atomic Orbitals"
+        ],
+        "1.7 Electronic Configurations and Orbital Diagrams": [
+          "1.7 Electronic Configurations and Orbital Diagrams",
+          "1.7.1 Ground State Electronic Configuration of the Elements"
+        ],
+        "1.8 Electronic Configurations and the Periodic Table of the Elements": [
+          "1.8 Electronic Configurations and the Periodic Table of the Elements",
+          "1.8.2 Classification of the Elements",
+          "1.8.3 Periodic Properties"
+        ]
+      },
+      "Unit 2 CHEMICAL BONDING": {
+        "2.1 Introduction": [
+          "2.1 Introduction",
+          "2.1.1 The Octet Rule",
+          "2.1.2 Types of Chemical Bonding"
+        ],
+        "2.2 Ionic Bonds": [
+          "2.2 Ionic Bonds",
+          "2.2.1 Lewis Electron-Dot Symbols",
+          "2.2.2 Formation of Ionic Bonds",
+          "2.2.3 Exceptions to the Octet Rule in Ionic Compounds",
+          "2.2.4 Properties of Ionic Compounds"
+        ],
+        "2.3 Covalent Bonds and Molecular Geometry": [
+          "2.3 Covalent Bonds and Molecular Geometry",
+          "2.3.1 Molecular Geometry",
+          "2.3.2 Intermolecular Forces in Covalent Compounds"
+        ],
+        "2.4 Metallic Bonding": [
+          "2.4 Metallic Bonding",
+          "2.4.2 Electron-Sea Model",
+          "2.4.3 Properties of Metals and Bonding"
+        ],
+        "2.5 Chemical Bonding Theories": [
+          "2.5 Chemical Bonding Theories",
+          "2.5.1 Valence Bond (VB) Theory",
+          "2.5.2 Molecular Orbital Theory (MOT)"
+        ],
+        "2.6 Types of Crystal": []
+      },
+      "Unit 3 PHYSICAL STATES OF MATTER": {
+        "3.1 Introduction": [],
+        "3.2 Kinetic Theory and Properties of Matter": [
+          "3.2 Kinetic Theory and Properties of Matter",
+          "3.2.1 The Kinetic Theory of Matter",
+          "3.2.2 Properties of Matter"
+        ],
+        "3.3 The Gaseous State": [
+          "3.3 The Gaseous State",
+          "3.3.1 The Kinetic Molecular Theory of Gases",
+          "3.3.2 The Gas Laws"
+        ],
+        "3.4 The Liquid State": [
+          "3.4 The Liquid State",
+          "3.4.1 Energy Changes in Liquids"
+        ],
+        "3.5 The Solid State": []
+      },
+      "Unit 4 CHEMICAL KINETICS": {
+        "4.1 Introduction": [],
+        "4.2 The Rate of a Reaction": [],
+        "4.3 Factors Affecting the Rate of a Chemical Reaction": []
+      },
+      "Unit 5 CHEMICAL EQUILIBRIUM": {
+        "5.1 Introduction": [],
+        "5.2 Chemical Equilibrium": [
+          "5.2 Chemical Equilibrium",
+          "5.2.1 Reversible and Irreversible Reactions",
+          "5.2.2 Attainment and Characteristics of Chemical Equilibria",
+          "5.2.3 Conditions for Attainment of Chemical Equilibria",
+          "5.2.4 Equilibrium Expression and Equilibrium Constant",
+          "5.2.5 Applications of Equilibrium Constant",
+          "5.2.6 Changing Equilibrium Conditions Le-Chatelier's Principle",
+          "5.2.7 Equilibrium and Industry"
+        ]
+      },
+      "Unit 6 SOME IMPORTANT OXYGEN-CONTAINING ORGANIC COMPOUNDS": {
+        "6.1 Introduction": [],
+        "6.2 Alcohols and Ethers": [
+          "6.2 Alcohols and Ethers",
+          "6.2.1 Classification of Alcohols",
+          "6.2.2 Nomenclature of Alcohols",
+          "6.2.3 Physical Properties of Alcohols",
+          "6.2.4 Preparation of Alcohols",
+          "6.2.5 Chemical Properties of Alcohols",
+          "6.2.6 Structure and Nomenclature of Ethers"
+        ],
+        "6.3 Aldehydes and Ketones": [
+          "6.3 Aldehydes and Ketones",
+          "6.3.1 Nomenclature",
+          "6.3.2 Physical Properties of Aldehydes and Ketones"
+        ],
+        "6.4 Carboxylic Acids": [
+          "6.4 Carboxylic Acids",
+          "6.4.1 Structure and Nomenclature of Carboxylic Acids",
+          "6.4.2 Physical Properties of Carboxylic Acids",
+          "6.4.3 Chemical Properties of Carboxylic Acids",
+          "6.4.4 Preparation of Carboxylic Acids",
+          "6.4.5 Fatty Acids",
+          "6.4.6 Uses of Carboxylic Acids"
+        ],
+        "6.5 Esters": [
+          "6.5 Esters",
+          "6.5.1 Sources of Esters",
+          "6.5.2 Nomenclature",
+          "6.5.3 Physical Properties",
+          "6.5.4 Chemical Properties",
+          "6.5.5 Preparation of Esters",
+          "6.5.6 Uses of Esters"
+        ],
+        "6.6 Fats and Oils": [
+          "6.6 Fats and Oils",
+          "6.6.1 Source of Fats and Oils",
+          "6.6.2 Structure of Fats and Oils",
+          "6.6.3 Physical Properties of Fats and Oils",
+          "6.6.4 Hardening of Oils",
+          "6.6.5 Rancidity"
+        ]
+      }
+    },
+    "Economics": {
+      "UNIT 1 THEORY OF CONSUMER BEHAVIOR AND DEMAND": {
+        "1.1 Review of the Cardinal Utility Approach": [],
+        "1.2 The Ordinal Utility Theory and Preferences": [
+          "1.2 The Ordinal Utility Theory and Preferences",
+          "1.2.1 Indifference Curve, Set and Map",
+          "1.2.2 Properties of Indifference Curves",
+          "1.2.3 The Marginal Rate of Substitution (MRS)",
+          "1.2.4 Marginal Utility and MRS",
+          "1.2.5 Special Types of Indifference Curves"
+        ],
+        "1.3 The Budget Line or the Price line": [
+          "1.3 The Budget Line or the Price line",
+          "1.3.1 Slope of the Budget Line",
+          "1.3.2 Factors Affecting the Budget Line",
+          "1.3.3 Effects of Changes in Income",
+          "1.3.4 Effects of Changes in Price of the Commodities"
+        ],
+        "1.4 Optimum of the Consumer": [
+          "1.4 Optimum of the Consumer",
+          "1.4.1 Effects of Changes in Income and Prices on Consumer's Equilibrium",
+          "1.4.2 Price Consumption Curve and Deriving the Demand Curve"
+        ]
+      },
+      "UNIT 2 AGGREGATE DEMAND AND SUPPLY": {
+        "2.1 Aggregate Demand": [],
+        "2.2 Aggregate Supply": [],
+        "2.3 Equilibrium of Aggregate Demand and Aggregate Supply": []
+      },
+      "UNIT 2 MARKET STRUCTURE AND THE DECISION OF FIRMS": {
+        "2.1 Review of Market Structures": [],
+        "2.2 Perfect Competition Market": [
+          "2.2 Perfect Competition Market",
+          "2.2.1 Demand, Revenue and Cost Curves",
+          "2.2.2 The Short-Run Equilibrium of Firm",
+          "2.2.3 Short Run Supply Curve of a Firm",
+          "2.2.4 Long run-equilibrium of Firm"
+        ],
+        "2.3 Pure Monopoly Market": [
+          "2.3 Pure Monopoly Market",
+          "2.3.1 Demand, Revenue and Cost under Monopoly",
+          "2.3.2 Short-run equilibrium under Monopoly",
+          "2.3.3 Price Discrimination under Monopoly"
+        ],
+        "2.4 Monopolistic Competition Market": [
+          "2.4 Monopolistic Competition Market",
+          "2.4.1 Product Differentiations and the Demand Curve",
+          "2.4.2 Costs under Monopolistic Competition",
+          "2.4.3 Short- run Equilibrium under Monopolistic Competition"
+        ],
+        "2.5 Oligopoly Market": [
+          "2.5 Oligopoly Market",
+          "2.5.1 Collusive Oligopoly",
+          "2.5.2 Non-collusive Oligopoly"
+        ]
+      },
+      "UNIT 3 NATIONAL INCOME ACCOUNTING": {
+        "3.1 Nature of National Income Account and Its importance": [
+          "3.1 Nature of National Income Account and Its importance"
+        ],
+        "3.2 The Concept of Gross Domestic Product (GDP) and Gross National Product(GNP)": [
+          "3.2 The Concept of Gross Domestic Product (GDP) and Gross National Product(GNP)",
+          "3.2.1 The Concept of Gross Domestic Product (GDP)",
+          "3.2.2 The concept of Gross National Product (GNP)"
+        ],
+        "3.3 Approaches of Measuring National Income (GDPGNP)": [
+          "3.3 Approaches of Measuring National Income (GDPGNP)",
+          "3.3.1 The Expenditure Approach",
+          "3.3.2 The Income Approach",
+          "3.3.3 Product or Value-added Approach",
+          "3.3.4 Circular Flow of Income and the GDP"
+        ],
+        "3.3.4 Circular Flow of Income and the GDP": [],
+        "3.4 Problems with GDP Measurement": [],
+        "3.5 The GDP Deflator and the Consumer Price Index": [
+          "3.5 The GDP Deflator and the Consumer Price Index",
+          "3.5.1 Nominal and Real GDP values",
+          "3.5.2 The GDP Deflator and other Measures of General Price"
+        ],
+        "3.6 Other Measures of National Income Account": [
+          "3.6 Other Measures of National Income Account"
+        ],
+        "3.7 GDP and Income Distribution": []
+      },
+      "UNIT 4 CONSUMPTION, SAVING AND INVESTMENT": {
+        "4.1 Consumption": [
+          "4.1 Consumption",
+          "4.1.1 Average Propensity to Consume (APC)",
+          "4.1.2 Marginal Propensity to Consume (MPC)",
+          "4.1.3 Determinants of Consumption Expenditure"
+        ],
+        "4.2 Saving": [
+          "4.2 Saving",
+          "4.2.1 Average Propensity to Save (APS)",
+          "4.2.2 Marginal Propensity to Save"
+        ],
+        "4.3 The Relationship between Saving and Consumption": [
+          "4.3 The Relationship between Saving and Consumption"
+        ],
+        "4.4 Investment": [
+          "4.4 Investment",
+          "4.4.1 Investment Types",
+          "4.4.2 Determinants of Investment",
+          "4.4.3 Role of Investment in Economic Growth"
+        ]
+      },
+      "UNIT 5 TRADE AND FINANCE": {
+        "5.1 Overview of Domestic Trade": [],
+        "5.2 Basis of International Trade": [
+          "5.2 Basis of International Trade"
+        ],
+        "5.3 Basic Theories of International Trade": [
+          "5.3 Basic Theories of International Trade",
+          "5.3.1 The Mercantilists' View on Trade",
+          "5.3.2 The Classical Trade Theories"
+        ],
+        "5.4 Balance of Payment Components": [
+          "5.4 Balance of Payment Components",
+          "5.4.1 The Current Account (CA)",
+          "5.4.2 The Capital Account (KA)"
+        ],
+        "5.5 Trade Policies and Strategies": [],
+        "5.6 Exchange Rate Determinations": [
+          "5.6 Exchange Rate Determinations",
+          "5.6.1 Nominal and Real Exchange Rate",
+          "5.6.2 Fixed Exchange Rate Systems",
+          "5.6.3 Floating Exchange Rate Systems"
+        ],
+        "5.7 Regional Integration and Globalization Practices in the Ethiopian Context": [
+          "5.7 Regional Integration and Globalization Practices in the Ethiopian Context",
+          "5.7.1 Advantages and Disadvantages of Economic Integration",
+          "5.7.2 Globalization Practices in Ethiopian Context"
+        ]
+      },
+      "UNIT 6 ECONOMIC DEVELOPMENT": {
+        "6.1 Economic Growth and Economic Development": [],
+        "6.2 Measures of Productivity": [],
+        "6.3 Human Development Index (HDI)": [
+          "6.3 Human Development Index (HDI)",
+          "6.3.1 Ethiopia's HDI Value and Rank",
+          "6.3.2 Evaluation of HDI and its Relevance to Developing Countries"
+        ],
+        "6.4 Capability Approach": [],
+        "6.5 Sustainable Development": [],
+        "6.6 Millennium Development Goals (2000-2015)": [],
+        "6.7 The Sustainable Development Goals (2015-2030)": []
+      },
+      "UNIT 7 MAIN SECTORS, SECTORIAL POLICIES AND STRATEGIES OF ETHIOPIA": {
+        "7.1 Overview of Agricultural Policies and Strategies": [
+          "7.1 Overview of Agricultural Policies and Strategies",
+          "7.1.1 Uni-modal Agricultural Strategy",
+          "7.1.3 Overview of Agricultural Policies and Strategies of Ethiopia"
+        ],
+        "7.2 Specific Policies and Strategies of the Agricultural Sector": [],
+        "7.3 Problems of the Agricultural Sector": [],
+        "7.4 Specific Policies and Strategies of the Industrial Sector": [
+          "7.4 Specific Policies and Strategies of the Industrial Sector",
+          "7.4.1 The Imperial Regime (pre-1974)",
+          "7.4.3 The Post-1991 Regime",
+          "7.4.4 Problems of the Industrial Sector Post 1991",
+          "7.4.5 Possible Remedies for the problems of Industrial Sector"
+        ],
+        "7.5 The Service Sector Policies and Strategies in Ethiopia": [
+          "7.5 The Service Sector Policies and Strategies in Ethiopia",
+          "7.5.1 Education Sector Policies and Strategies",
+          "7.5.2 The Health Sector Policies and Strategies"
+        ]
+      }
+    },
+    "English": {
+      "Adjectives & Adverbs": [
+        "Adjectives & Adverbs"
+      ],
+      "Clauses & Relative Clauses": [
+        "Clauses & Relative Clauses"
+      ],
+      "Conditionals": [
+        "Conditionals"
+      ],
+      "Conjunctions & Connectives": [
+        "Conjunctions & Connectives"
+      ],
+      "Functional Language": [
+        "Functional Language"
+      ],
+      "Grammar & Syntax": [
+        "Grammar & Syntax"
+      ],
+      "Modals & Auxiliaries": [
+        "Modals & Auxiliaries"
+      ],
+      "Nouns & Punctuation": [
+        "Nouns & Punctuation"
+      ],
+      "Passive Voice": [
+        "Passive Voice"
+      ],
+      "Prepositions & Phrasal Verbs": [
+        "Prepositions & Phrasal Verbs"
+      ],
+      "Pronouns & Determiners": [
+        "Pronouns & Determiners"
+      ],
+      "Questions & Question Tags": [
+        "Questions & Question Tags"
+      ],
+      "Reported Speech": [
+        "Reported Speech"
+      ],
+      "Speaking & Dialogue": [
+        "Speaking & Dialogue"
+      ],
+      "Subject-Verb Agreement": [
+        "Subject-Verb Agreement"
+      ],
+      "Tenses & Verb Forms": [
+        "Tenses & Verb Forms"
+      ],
+      "Vocabulary & Idioms": [
+        "Vocabulary & Idioms"
+      ],
+      "Writing & Composition": [
+        "Writing & Composition"
+      ],
+      "Reading Comprehension": {
+        "detail_and_facts": [
+          "detail_and_facts"
+        ],
+        "inference_and_logic": [
+          "inference_and_logic"
+        ],
+        "main_idea_and_purpose": [
+          "main_idea_and_purpose"
+        ],
+        "tone_rhetoric_strategy": [
+          "tone_rhetoric_strategy"
+        ],
+        "vocabulary_in_context": [
+          "vocabulary_in_context"
+        ]
+      }
+    },
+    "Geography": {
+      "UNIT EIGHT GEO-SPATIAL INFORMATION AND DATA PROCESSING": {
+        "8.1 Representations of relief features on topographic map": [],
+        "8.2 Basic concepts of Geographical Information System (GIS)": [],
+        "8.3 Arcmap and main tools": []
+      },
+      "UNIT FIVE GEOGRAPHY AND ECONOMIC DEVELOPMENT": {
+        "5.1 Effects of geographic location on development": [],
+        "5.2 Climate extremes and poverty": [],
+        "5.3 Disadvantages of landlocked countries": [],
+        "5.4 Intraregional trade in Africa": []
+      },
+      "UNIT FOUR GLOBAL POPULATION DYNAMICS AND CHALLENGES": {
+        "4.1 The growth of world population": [],
+        "4.2 Factors responsible for accelerated population growth": [],
+        "4.3 International migrations": [],
+        "4.4 Population policies": []
+      },
+      "UNIT ONE FORMATION OF THE CONTINENTS": {
+        "1.1 Formation of the continents and oceans": [],
+        "1.2 Geological timescale": [],
+        "1.3 Distribution of the continents and oceans": [],
+        "1.4 Changing position of the continents and oceans": []
+      },
+      "UNIT SEVEN GEOGRAPHIC ISSUES AND PUBLIC CONCERNS": {
+        "7.1 Population related concerns of our contemporary world": [],
+        "7.2 Land degradation and desertification": [],
+        "7.3 Recurrent drought and famine": [],
+        "7.4 Deforestation": [],
+        "7.5 Worldwide Digital Divide": []
+      },
+      "UNIT SIX MAJOR GLOBAL ENVIRONMENTAL CHANGES": {
+        "6.1 Persistent environmental problems": [],
+        "6.2 Poverty-environment nexus": [],
+        "6.3 Environmental degradation and sustainable development": []
+      },
+      "UNIT THREE NATURAL RESOURCES AND CONFLICTS OVER RESOURCES": {
+        "3.1 The functions and management of land": [],
+        "3.2 Resources under pressure": [],
+        "3.3 Land resource depletion and degradation": [],
+        "3.4 Transboundary rivers": [],
+        "3.5 Regional cooperation for sustainable use of transboundary rivers": [],
+        "3.6 Potential and actual use of water in Ethiopia, Sudan and Egypt": [],
+        "3.7 Conflicts over resources": []
+      },
+      "UNIT TWO CLIMATE CLASSIFICATION AND CLIMATE REGIONS OF OUR WORLD": {
+        "2.1 Criteria for climate classification": [],
+        "2.2 Köppen's climate classification": [],
+        "2.3 World climatic regions": [],
+        "2.4 Factors influencing the world climatic regions": [],
+        "2.5 Localindigenous climate classification of Ethiopia": []
+      }
+    },
+    "History": {
+      "UNIT EIGHT POLITICAL, SOCIAL AND ECONOMIC PROCESSES IN ETHIOPIA, MID 16TH TO MID-19TH CENTURY": {
+        "8.1 Peoples and States of Southern, Western and Eastern Ethiopia": [],
+        "8.2 Instability Versus Consolidation in the Christian Kingdom, 1559-1855": []
+      },
+      "UNIT FIVE PEOPLES AND STATES OF AFRICA TO 1500": {
+        "5.1 Ancient and Medieval African States": [],
+        "5.2 North Africa": [],
+        "5.3 Spread of Islam to North Africa": [],
+        "5.4 States in West Africa": [],
+        "5.5 Central and Eastern Africa": [],
+        "5.6 Southern Africa": [],
+        "5.7 Relationships and Exchanges among Different Regions of Africa": []
+      },
+      "UNIT FOUR THE MIDDLE AGES AND EARLY MODERN WORLD, C. 500 AD-1789": {
+        "4.1 The European Middle Ages": [],
+        "4.2 Main Features of the Middle Ages": [],
+        "4.3 The Middle Ages in Asia": [],
+        "4.4 Development of Early Capitalism 1500-1789": [],
+        "4.5 The Age of Exploration and Inception of Globalization": [],
+        "4.6 The Renaissance": [],
+        "4.7 The Reformation": [],
+        "4.8 The Scientific Revolution and the Enlightenment": []
+      },
+      "UNIT NINE THE AGE OF REVOLUTIONS, 1789 TO 1815": {
+        "9.1 The Industrial Revolution and its Political, Economic and Social Effects on Europe": [],
+        "9.2 The American War of Independence": [],
+        "9.3 The French Revolution": [],
+        "9.4 The Period of Napoleon Bonaparte": []
+      },
+      "UNIT ONE HISTORY, HISTORIOGRAPHY, AND HUMAN EVOLUTION": {
+        "1.1 History and Historiography": [],
+        "1.2 Origin of Human Beings": [],
+        "1.3 Emergence of State": []
+      },
+      "UNIT SEVEN STATES, PRINCIPALITIES, POPULATION MOVEMENTS AND INTERACTIONS IN ETHIOPIA": {
+        "7.1 The Christian Highland Kingdom under the Restored Solomonic Dynasty": [],
+        "7.2 The Expansion of Islam and the Emergence of Muslim Sultanates": [],
+        "7.3 Political and Socio-Economic Conditions of the Southern and Central States in Ethiopia": [],
+        "7.4 Relationship between the Christian Highland Kingdom and the Muslim Sultanate of Adal": [],
+        "7.5 Population Movements in the Ethiopian Region": []
+      },
+      "UNIT SIX AFRICA AND THE OUTSIDE WORLD 1500-1880S": {
+        "6.1 Medieval African States": [],
+        "6.2 Contacts with the Outside World": [],
+        "6.3 Slavery and Slave Trade in Africa": [],
+        "6.4 The Legitimate Trade": [],
+        "6.5 The White Settlement in South Africa": [],
+        "6.6 European Explorers and Missionaries 1770-1870": []
+      },
+      "UNIT THREE PEOPLES, STATES AND HISTORICAL PROCESSES IN ETHIOPIA AND THE HORN TO THE END OF THE 13TH CENTURY": {
+        "3.1 Languages, Religions and Peoples of Ethiopia and the Horn": [],
+        "3.2 Pre-Aksumite States and their Geographical Setting": [],
+        "3.3 The Aksumite Kingdom": [],
+        "3.4 The Sultanate of Shewa": [],
+        "3.5 Zagwe Dynasty": [],
+        "3.6 The Kingdom of Damot": [],
+        "3.7 The Bete-Israel (Ethiopian Jews)": []
+      },
+      "UNIT TWO MAJOR SPOTS OF ANCIENT WORLD CIVILIZATIONS UP TO c.500 A.D": {
+        "2.1 Ancient Civilizations of Africa": [],
+        "2.2 Civilizations in Asia": [],
+        "2.3 Civilizations in Europe": [],
+        "2.4 Civilizations in Latin America": [],
+        "2.5 The Rise and Spread of Christianity": []
+      }
+    },
+    "Mathematics": {
+      "Unit 1 RELATIONS AND FUNCTIONS": {
+        "1.1 Relations": [],
+        "1.2 Inverse of Relations and Their Graphs": [],
+        "1.3 Types of Functions": [],
+        "1.4 Composition of Functions": [],
+        "1.5 Inverse Functions and their Graphs": [],
+        "1.6 Applications of Relations and Functions": []
+      },
+      "Unit 2 RATIONAL EXPRESSIONS AND RATIONAL FUNCTIONS": {
+        "2.1 Rational Expressions": [],
+        "2.2 Rational Equations and Rational Inequalities": [],
+        "2.3 Rational Functions and Their Graphs": [],
+        "2.4 Applications": []
+      },
+      "Unit 3 MATRICES": {
+        "3.1 The Concepts of a Matrix": [],
+        "3.2 Operations on Matrices": [],
+        "3.3 Special Types of Matrices": [],
+        "3.4 Elementary Row Operations of Matrices": [],
+        "3.5 Systems of Linear Equations with Two or Three Variables": [],
+        "3.6 Solutions of Systems of Linear Equations": [],
+        "3.7 Inverse of a Square Matrix": []
+      },
+      "Unit 4 DETERMINANTS AND THEIR PROPERTIES": {
+        "4.1 Determinants of Matrices of Order 2": [],
+        "4.2 Minors and Cofactors of Elements of Matrices": [],
+        "4.3 Determinants of Matrices of Order 3": [],
+        "4.4 Properties of Determinants": [],
+        "4.5 Inverse of a Square Matrix of Order 2 and 3": [],
+        "4.6 Solutions of Systems of Linear Equations Using Cramer's Rule": []
+      },
+      "Unit 5 VECTORS": {
+        "5.1 Revision on Vectors and Scalars": [],
+        "5.2 Representation of vectors": [],
+        "5.3 Vector Product": [],
+        "5.4 Application of Scalar and Cross Product": [],
+        "5.5 Application of Vectors": [],
+        "5.6 Applications": []
+      },
+      "Unit 6 TRANSFORMATIONS OF THE PLANE": {
+        "6.1 Introduction": [],
+        "6.2 Translation": [],
+        "6.3 Reflection": [],
+        "6.4 Rotation": [],
+        "6.5 Applications": []
+      },
+      "Unit 7 STATISTICS": {
+        "7.1 Types of Data": [],
+        "7.2 Introduction to Grouped Data": [],
+        "7.3 Graphical Representation of Grouped Data": [],
+        "7.4 Measures of Central Tendency and Their Interpretation": [],
+        "7.5 Real-life Application of Statistics": []
+      },
+      "Unit 8 PROBABILITY": {
+        "8.1 Introduction": [],
+        "8.2 Fundamental Principle of Counting": [],
+        "8.3 Permutations and Combinations": [],
+        "8.4 Binomial Theorem": [],
+        "8.5 Random Experiments and Their Outcomes": [],
+        "8.6 Events": [],
+        "8.7 Probability of an Event": [],
+        "8.8 Real-life Application of Probability": []
+      }
+    },
+    "Physics": {
+      "Unit 1 Physics and Human Society": {
+        "1.1 Importance of Physics to Society": [],
+        "1.2 Physics Communities and Their Roles": [],
+        "1.3 Making of Physics Knowledge": [],
+        "1.4 The Mission of Physics and Career Awareness": [],
+        "1.5 Current Status of Physics": []
+      },
+      "Unit 2 Vectors": {
+        "2.1 Vectors and Types of Vectors": [],
+        "2.2 Graphical Method of Addition of Vectors in Two Dimensions (2-D)": [],
+        "2.3 Algebraic Method of addition of vectors in Two Dimensions (2-D)": [],
+        "2.4 Product of Vectors": []
+      },
+      "Unit 3 Motion in one and two dimensions": {
+        "3.1 Uniformly Accelerated Motion in 1D": [],
+        "3.2 Equations of Uniformly Accelerated Motion in 1D": [],
+        "3.3 Graphical Representation of Uniformly accelerated Motion in 1 D": [],
+        "3.4 Vertical Motion": [],
+        "3.5 Uniform Circular Motion": []
+      },
+      "Unit 4 Dynamics": {
+        "4.1 The Concept of Force and Newton's Laws of motion": [],
+        "4.2 Frictional Force": [],
+        "4.3 The First Condition of Equilibrium": [],
+        "4.4 Work, Energy and Power": [],
+        "4.5 Conservation of mechanical energy": [],
+        "4.6 Impulse and Linear Momentum": []
+      },
+      "Unit 5 Heat Conduction and Calorimetry": {
+        "5.1 The Concept of Heat": [],
+        "5.2 Heat transfer mechanisms": [],
+        "5.3 Heat Capacity and Specific Heat Capacity": [],
+        "5.4 Thermal expansion": [],
+        "5.5 Change of phase": [],
+        "5.6 Calorimetry": []
+      },
+      "Unit 6 Electrostatics and Electric Circuit": {
+        "6.1 Coulomb's Law": [],
+        "6.2 Electric Fields": [],
+        "6.3 Electric Potential": [],
+        "6.4 Electric Current, Resistance and ohm's law": [],
+        "6.6 Capacitors and Capacitance": [],
+        "6.7 Electric Circuits in Our Surroundings": []
+      },
+      "Unit 7 Nuclear Physics": {
+        "7.1 The nucleus": [],
+        "7.2 Radioactivity": [],
+        "7.3 Use of nuclear radiation": [],
+        "7.4 Nuclear Reaction and Energy Production": [],
+        "7.5 Safety Rules Against Hazards of Nuclear Radiation": []
+      }
+    }
+  },
+  "Grade 12": {
+    "Aptitude": [
+      "Algebra & Equations",
+      "Arithmetic & Fractions",
+      "Combinatorics & Probability",
+      "Data Interpretation & Sufficiency",
+      "Geometry & Coordinate Geometry",
+      "Logical Reasoning & Classification",
+      "Number Series & Sequences",
+      "Number Theory & Properties",
+      "Quantitative Comparison",
+      "Verbal Analogy",
+      "Vocabulary & Idioms",
+      "Word Problems & Applications"
+    ],
+    "Biology": {
+      "UNIT 1 APPLICATION OF BIOLOGY": {
+        "1.1 APPLICATION IN CONSERVATION OF NATURAL RESOURCES": [],
+        "1.2 FOOD AND NUTRITION SECURITY": [],
+        "1.3 CREATING CONSCIOUS CITIZENS AND ENSURING SUSTAINABLE DEVELOPMENT": [],
+        "1.4 APPLICATIONS IN BIOTECHNOLOGY": []
+      },
+      "UNIT 2 MICROORGANISMS": {
+        "2.1 EUBACTERIA": [
+          "2.1 EUBACTERIA",
+          "2.1.1 Structure of Bacterial Cell",
+          "2.1.2 Bacterial Shapes",
+          "2.1.3 Nutritional types of bacteria",
+          "2.1.4 Reproduction of bacteria"
+        ],
+        "2.11 RENOWNED MICROBIOLOGISTS IN ETHIOPIA": [],
+        "2.2 ARCHAEA": [
+          "2.2 ARCHAEA",
+          "2.2.1 Beneficial aspects of Archaea",
+          "2.2.2 Physical factors that affecting microbial growths"
+        ],
+        "2.3 FUNGI": [
+          "2.3 FUNGI",
+          "2.3.1 General Characteristics of True Fungi",
+          "2.3.2 Ecology of Fungi",
+          "2.3.3 Classification of Fungi",
+          "2.3.4 Reproduction in fungi",
+          "2.3.5 Economic importance of fungi"
+        ],
+        "2.4 PROTOZOA": [
+          "2.4 PROTOZOA",
+          "2.4.1 Common diseases caused by protozoa"
+        ],
+        "2.5 VIRUSES": [
+          "2.5 VIRUSES",
+          "2.5.1 Characteristics of virus",
+          "2.5.2 Viral symmetry",
+          "2.5.3 Classification of Viruses"
+        ],
+        "2.6 NORMAL MICROBIONTA": [],
+        "2.7 MODES OF DISEASE TRANSMISSION AND WAYS OF PREVENTION": [],
+        "2.8 USES OF MICROORGANISMS": [],
+        "2.9 CONTROLLING MICROORGANISMS": []
+      },
+      "UNIT 3 ENERGY TRANSFORMATION": {
+        "3.1 CELLULAR METABOLISM": [],
+        "3.2 PHOTOSYNTHESIS": [
+          "3.2 PHOTOSYNTHESIS",
+          "3.2.1 Photosynthetic pigments",
+          "3.2.5 Light-Independent Reactions (Calvin cycle)"
+        ],
+        "3.3 CONTRIBUTIONS OF PHOTOSYNTHESIS FOR THE CONTINUITY OF LIFE, FOR O2 AND CO2 BALANCE AND GLOBAL WARMING": [],
+        "3.4 CELLULAR RESPIRATION": [
+          "3.4 CELLULAR RESPIRATION",
+          "3.4.3 The site of cellular respiration"
+        ]
+      },
+      "UNIT 4 EVOLUTION": {
+        "4.1 EVOLUTION": [
+          "4.1 EVOLUTION",
+          "4.1.1 Definition",
+          "4.1.2 Theories of evolution",
+          "4.1.3 The evidence for evolution",
+          "4.1.4 Natural selection Definition, Types & Examples",
+          "4.1.5 Human evolution",
+          "4.1.6 Mutation",
+          "4.1.7 Genetic Drift",
+          "4.1.8 Gene flow (immigration and emigration)",
+          "4.1.9 Causes of species extinction"
+        ],
+        "4.2 RENOWNED ANTHROPOLOGISTS IN ETHIOPIA": [],
+        "4.3 RENOWNED EVOLUTIONISTS IN ETHIOPIA": []
+      },
+      "UNIT 5 HUMAN BODY SYSTEM": {
+        "5.1 THE NERVOUS SYSTEM": [
+          "5.1 THE NERVOUS SYSTEM",
+          "5.1.1 Neurons and their functions",
+          "5.1.2 The Nerve Impulse and transmission",
+          "5.1.3 Neurotransmitters",
+          "5.1.4 Types of the nervous system",
+          "5.1.6 Reflex action",
+          "5.1.7 Drug abuse"
+        ],
+        "5.2 SENSE ORGANS": [
+          "5.2 SENSE ORGANS",
+          "5.2.1 Skin",
+          "5.2.2 The Tongue",
+          "5.2.3 The Nose",
+          "5.2.4 The Eye",
+          "5.2.5 The Ear",
+          "5.2.6 The endocrine system"
+        ],
+        "5.3 HOMEOSTASIS IN THE HUMAN BODY": [
+          "5.3 HOMEOSTASIS IN THE HUMAN BODY",
+          "5.3.1 The structure and function of the human kidney"
+        ]
+      },
+      "UNIT 6 CLIMATE CHANGE": {
+        "6.1 CLIMATE CHANGE CAUSES AND EFFECTS": [
+          "6.1 CLIMATE CHANGE CAUSES AND EFFECTS",
+          "6.1.1 Definition of Climate Change",
+          "6.1.2 Causes of climate change"
+        ],
+        "6.2 EFFECTS OF CLIMATE CHANGE": [
+          "6.2 EFFECTS OF CLIMATE CHANGE",
+          "6.2.1 Effects of climate change on biodiversity",
+          "6.2.2 Effects of climate change on Agriculture",
+          "6.2.4 Climate change and natural disasters"
+        ],
+        "6.3 INTERNATIONAL CONVENTIONS": [
+          "6.3 INTERNATIONAL CONVENTIONS",
+          "6.3.1 The United Nations Framework Convention",
+          "6.3.3 International and national practices of Implementation of conventions"
+        ]
+      }
+    },
+    "Chemistry": {
+      "UNIT 1 ACID-BASE EQUILIBRIA": {
+        "1.1 Acid-Base Concepts": [
+          "1.1 Acid-Base Concepts",
+          "1.1.1 Arrhenius Concept of Acids and Bases",
+          "1.1.2 Brønsted-Lowry Concept of Acids and Bases",
+          "1.1.3 Lewis Concept of Acids and Bases"
+        ],
+        "1.2 Ionic Equlibria of Week Acids and Bases": [
+          "1.2 Ionic Equlibria of Week Acids and Bases",
+          "1.2.1 Ionization of Water",
+          "1.2.2 Measures of the Strength of acids and Bases in Aqueous Solution"
+        ],
+        "1.3 Common Ion Effect and Buffer Solution": [
+          "1.3 Common Ion Effect and Buffer Solution",
+          "1.3.1 The Common Ion Effect",
+          "1.3.2 Buffer Solutions"
+        ],
+        "1.4 Hydrolysis of Salts": [
+          "1.4 Hydrolysis of Salts",
+          "1.4.1 Hydrolysis of Salts of Strong Acids and Strong Bases",
+          "1.4.2 Hydrolysis of Salts of Weak Acids and Strong Bases",
+          "1.4.3 Hydrolysis of Salts of Strong Acids and Weak Bases",
+          "1.4.4 Hydrolysis of Salts of Weak Acids and Week Bases"
+        ],
+        "1.5 Acid-Base Indicators and Titrations": [
+          "1.5 Acid-Base Indicators and Titrations",
+          "1.5.1 Acid-Base Indicators",
+          "1.5.2 Equivalents of Acids and Bases",
+          "1.5.3 Acid-Base Titrations"
+        ]
+      },
+      "UNIT 2 ELECTROCHEMISTRY": {
+        "2.1 Oxidation-Reduction Reactions": [
+          "2.1 Oxidation-Reduction Reactions",
+          "2.1.1 Oxidation",
+          "2.1.2 Reduction",
+          "2.1.3 Balancing Oxidation-Reduction (Redox) Reactions"
+        ],
+        "2.2 Electrolysis of Aqueous Solutions": [
+          "2.2 Electrolysis of Aqueous Solutions",
+          "2.2.1 Electrolytic Cells",
+          "2.2.2 Preferential Discharge",
+          "2.2.3 Electrolysis of Some Selected Aqueous Solutions"
+        ],
+        "2.3 Quantitative Aspects of Electrolysis": [
+          "2.3 Quantitative Aspects of Electrolysis",
+          "2.3.1 Faraday's First Law of Electrolysis",
+          "2.3.2 Faraday's Second Law of Electrolysis"
+        ],
+        "2.4 Industrial Application of Electrolysis": [],
+        "2.5 Volatic Cells": []
+      },
+      "UNIT 3 INDUSTRIAL CHEMISTRY": {
+        "3.1 Introduction": [],
+        "3.2 Natural Resources and Industry": [
+          "3.2 Natural Resources and Industry",
+          "3.2.1 Natural Resources (Raw Materials)",
+          "3.2.2 Industry"
+        ],
+        "3.3 Manufacturing of Valuable Products Chemicals": [
+          "3.3 Manufacturing of Valuable Products Chemicals",
+          "3.3.1 Ammonia ($NH_{3}$)",
+          "3.3.2 Nitric Acid",
+          "3.3.3 Nitrogen-Based Fertilizers",
+          "3.3.4 Sulphuric Acid",
+          "3.3.5 Some Common Pesticides and Herbicides",
+          "3.3.6 Sodium Carbonate",
+          "3.3.7 Sodium Hydroxide (NaOH)"
+        ],
+        "3.4 Some Manufacturing Industries in Ethiopia": [
+          "3.4 Some Manufacturing Industries in Ethiopia",
+          "3.4.1 Glass Manufacturing",
+          "3.4.2 Manufacturing of Ceramics",
+          "3.4.3 Cement",
+          "3.4.4 Sugar Manufacturing",
+          "3.4.5 Paper and Pulp",
+          "3.4.6 Tannery",
+          "3.4.7 Food Processing and Preservation",
+          "3.4.8 Manufacturing of Ethanol",
+          "3.4.9 Soap and Detergent"
+        ]
+      },
+      "UNIT 4 POLYMERS": {
+        "4.1 Introduction to Polymers": [],
+        "4.2 Polymerization Reactions": [],
+        "4.3 Classification of Polymers": []
+      },
+      "UNIT 5 INTRODUCTION TO ENVIRONMENTAL CHEMISTRY": {
+        "5.1 Introduction": [
+          "5.1 Introduction",
+          "5.1.1 Components of the Environment",
+          "5.1.2 Natural Cycles in the Environment",
+          "5.1.3 Concepts Related to Environmental Chemistry"
+        ],
+        "5.2 Environmental Pollution": [
+          "5.2 Environmental Pollution",
+          "5.2.1 Air Pollution",
+          "5.2.2 Water Pollution",
+          "5.2.3 Land Pollution"
+        ],
+        "5.3 Global Warming and Climate Change": [
+          "5.3 Global Warming and Climate Change",
+          "5.3.1 Global Warming and Climate Change",
+          "5.3.2 Chemistry of Greenhouse Gasses and Their Effects on Climate Change"
+        ],
+        "5.4 Chemistry and Cleaner Production Green": [
+          "5.4 Chemistry and Cleaner Production Green",
+          "5.4.1 Principle of Green Chemistry",
+          "5.4.2 Cleaner Production in Chemistry"
+        ]
+      }
+    },
+    "Economics": {
+      "UNIT 1 THE FUNDAMENTAL CONCEPTS OF MACROECONOMICS": {
+        "1.1 Definition and Focus Areas of Macroeconomics Revisited": [
+          "1.1 Definition and Focus Areas of Macroeconomics Revisited",
+          "1.1.1 Definition of Macroeconomics",
+          "1.1.2 The Focus Areas of Macroeconomics"
+        ],
+        "1.2 Key Challenges in Macroeconomics": [
+          "1.2 Key Challenges in Macroeconomics",
+          "1.2.1 Economic Growth",
+          "1.2.2 Inflation",
+          "1.2.3 Unemployment",
+          "1.2.4 Business Cycle",
+          "1.2.5 Balance of Trade"
+        ],
+        "1.3 The Schools of Thought in Macroeconomic Analysis": [
+          "1.3 The Schools of Thought in Macroeconomic Analysis",
+          "1.3.1 Evolution and Recent Developments",
+          "1.3.2 The Classical and Neoclassical",
+          "1.3.3 Keynesian",
+          "1.3.4 Monetarist",
+          "1.3.5 New Classical",
+          "1.3.6 New Keynesian"
+        ]
+      },
+      "UNIT 2 AGGREGATE DEMAND AND AGGREGATE SUPPLY ANALYSIS": {
+        "2.1 Aggregate Demand": [
+          "2.1 Aggregate Demand",
+          "2.1.1 Concept of Aggregate Demand",
+          "2.1.2 The Aggregate Demand Curve",
+          "2.1.3 Shifts in the Aggregate Demand Curve"
+        ],
+        "2.2 Aggregate Supply": [
+          "2.2 Aggregate Supply",
+          "2.2.1 Concept of Aggregate Supply",
+          "2.2.2 The Upward Sloping Aggregate Supply Curve The Short Run (SRAS)",
+          "2.2.3 The Vertical Aggregate Supply Curve The Long Run (LRAS)"
+        ],
+        "2.3 Equilibrium of Aggregate Demand and Aggregate Supply": [
+          "2.3 Equilibrium of Aggregate Demand and Aggregate Supply",
+          "2.3.1 Shocks to Aggregate Demand",
+          "2.3.2 Shocks to Aggregate Supply"
+        ]
+      },
+      "UNIT 3 MARKET FAILURE AND CONSUMER PROTECTION": {
+        "3.1 Market Failure": [
+          "3.1 Market Failure",
+          "3.1.1 Common Types of Market Failures",
+          "3.1.2 Solutions to Market Failures"
+        ],
+        "3.2 Public Goods": [
+          "3.2 Public Goods"
+        ],
+        "3.3 Externalities": [
+          "3.3 Externalities"
+        ],
+        "3.4 Asymmetric Information": [
+          "3.4 Asymmetric Information"
+        ],
+        "3.5 Consumer Protection": []
+      },
+      "UNIT 4 MACROECONOMIC POLICY INSTRUMENTS": {
+        "4.1 Definition and Types of Macroeconomic Policies": [
+          "4.1 Definition and Types of Macroeconomic Policies"
+        ],
+        "4.2 Fiscal Policy": [
+          "4.2 Fiscal Policy",
+          "4.2.1 Tools of Fiscal Policy",
+          "4.2.2 Types of Fiscal Policy"
+        ],
+        "4.3 Monetary Policy": [
+          "4.3 Monetary Policy",
+          "4.3.1 Tools of Monetary Policy",
+          "4.3.2 Types of Monetary Policies"
+        ],
+        "4.4 Income Policy and Wage": [],
+        "4.5 Foreign Exchange Policies": []
+      },
+      "UNIT 5 TAX THEORY AND PRACTICE": {
+        "5.1 Taxes Definition, Principles, Objectives and Classifications": [
+          "5.1 Taxes Definition, Principles, Objectives and Classifications",
+          "5.1.1 Definition and Terminologies in Taxation",
+          "5.1.2 Objectives of Taxation",
+          "5.1.3 Principles of Taxation",
+          "5.1.4 Characteristics of a Good Tax System",
+          "5.1.5 Classification of Taxes",
+          "5.1.6 Major Categories and Sources of Taxes"
+        ],
+        "5.2 Approaches to Tax Equity": [
+          "5.2 Approaches to Tax Equity",
+          "5.2.1 The Benefits Approach",
+          "5.2.2 The Ability-to-pay Approach"
+        ],
+        "5.3 Tax System and Structure in Ethiopia": [],
+        "5.4 Types of Tax and Tax Accounting in Ethiopia": [],
+        "5.5 Problems Associated with Taxation in Ethiopia": []
+      },
+      "UNIT 6 POVERTY AND INEQUALITY": {
+        "6.1 Concept of Poverty and Its Measurement": [
+          "6.1 Concept of Poverty and Its Measurement",
+          "6.1.1 Poverty",
+          "6.1.2 Types of Poverty",
+          "6.1.3 Measuring Poverty",
+          "6.1.4 Sen's Approach to Poverty and Wellbeing"
+        ],
+        "6.2 Concept of Inequality and its Measurements": [],
+        "6.3 Global and Regional Poverty": [],
+        "6.4 Women and Poverty": [],
+        "6.5 Overview of Poverty and Inequalities in Ethiopia": [],
+        "6.6 Role of Indigenous Knowledge in Reducing Poverty": [],
+        "6.7 The Sustainable Development Goals (2015-2030)": []
+      },
+      "UNIT 7 MACROECONOMIC REFORMS IN ETHIOPIA": {
+        "7.1 National Development Objectives and Strategies- Historical Review": [
+          "7.1 National Development Objectives and Strategies- Historical Review",
+          "7.1.1 National Development Plan during the Imperial Period (1950-74)",
+          "7.1.2 National Development Plan under the Socialist Period (1974-1991)",
+          "7.1.3 National Development Plan under FDRE",
+          "7.1.4 National Development Plan after a Reform (2021-2030)"
+        ],
+        "7.2 Overview of Home-grown Economic Reforms in Ethiopia": [
+          "7.2 Overview of Home-grown Economic Reforms in Ethiopia",
+          "7.2.1 Macroeconomic Reforms"
+        ],
+        "7.3 Fiscal Decentralization": [
+          "7.3 Fiscal Decentralization",
+          "7.3.1 Disadvantages and Advantages of Decentralized System"
+        ]
+      },
+      "UNIT 8 ECONOMY, ENVIRONMENT AND CLIMATE CHANGE": {
+        "8.1 Economy and the Environment": [
+          "8.1 Economy and the Environment"
+        ],
+        "8.2 Global Warming and Climate Change": [
+          "8.2 Global Warming and Climate Change",
+          "8.2.5 Impacts of Climate Change"
+        ],
+        "8.3 Green Economy and Green Growth": [],
+        "8.4 Overview of Environment and Climate Change in Ethiopia": []
+      }
+    },
+    "English": {
+      "Adjectives & Adverbs": [
+        "Adjectives & Adverbs"
+      ],
+      "Clauses & Relative Clauses": [
+        "Clauses & Relative Clauses"
+      ],
+      "Conditionals": [
+        "Conditionals"
+      ],
+      "Conjunctions & Connectives": [
+        "Conjunctions & Connectives"
+      ],
+      "Functional Language": [
+        "Functional Language"
+      ],
+      "Grammar & Syntax": [
+        "Grammar & Syntax"
+      ],
+      "Modals & Auxiliaries": [
+        "Modals & Auxiliaries"
+      ],
+      "Nouns & Punctuation": [
+        "Nouns & Punctuation"
+      ],
+      "Passive Voice": [
+        "Passive Voice"
+      ],
+      "Prepositions & Phrasal Verbs": [
+        "Prepositions & Phrasal Verbs"
+      ],
+      "Pronouns & Determiners": [
+        "Pronouns & Determiners"
+      ],
+      "Questions & Question Tags": [
+        "Questions & Question Tags"
+      ],
+      "Reported Speech": [
+        "Reported Speech"
+      ],
+      "Speaking & Dialogue": [
+        "Speaking & Dialogue"
+      ],
+      "Subject-Verb Agreement": [
+        "Subject-Verb Agreement"
+      ],
+      "Tenses & Verb Forms": [
+        "Tenses & Verb Forms"
+      ],
+      "Vocabulary & Idioms": [
+        "Vocabulary & Idioms"
+      ],
+      "Writing & Composition": [
+        "Writing & Composition"
+      ],
+      "Reading Comprehension": {
+        "detail_and_facts": [
+          "detail_and_facts"
+        ],
+        "inference_and_logic": [
+          "inference_and_logic"
+        ],
+        "main_idea_and_purpose": [
+          "main_idea_and_purpose"
+        ],
+        "tone_rhetoric_strategy": [
+          "tone_rhetoric_strategy"
+        ],
+        "vocabulary_in_context": [
+          "vocabulary_in_context"
+        ]
+      }
+    },
+    "Geography": {
+      "UNIT EIGHT GEOGRAPHICAL ENQUIRY AND MAP MAKING": {
+        "8.1 Fundamentals of Research in Geography": [],
+        "8.2 GIS Data and Map Making Using GIS": []
+      },
+      "UNIT FIVE CHALLENGES OF ECONOMIC DEVELOPMENT": {
+        "5.1 Multiple Faces of Poverty and Implication to Development": [],
+        "5.2 The Advantages and Disadvantage of Globalization": [],
+        "5.3 The Growing Imbalance between Regions and Countries": [],
+        "5.4 Corruption": [],
+        "5.5 Global Health Crises": []
+      },
+      "UNIT FOUR POPULATION POLICIES PROGRAMS AND THE ENVIRONMENT": {
+        "4.1 Theories on Population Growth and Development": [],
+        "4.2 Population Policies": [],
+        "4.3 Measures Taken to Curb Growth of Population": [],
+        "4.4 Relationship Between Population & Socio-economic Development": [],
+        "4.5 Relationship Between Population and Environmental Health": []
+      },
+      "UNIT ONE MAJOR GEOLOGICAL PROCESSES ASSOCIATED WITH PLATE TECTONICS": {
+        "1.1 Continental Drift Theory": [],
+        "1.2 Plate Tectonics Theory": [],
+        "1.3 Plate Movements and Plate Boundaries": [],
+        "1.4 Major Geological Processes": []
+      },
+      "UNIT SEVEN CONTEMPORARY GLOBAL GEOGRAPHIC ISSUES AND PUBLIC CONCERNS": {
+        "7.1 Climate Change": [],
+        "7.2 Desertification": [],
+        "7.3 Drought": [],
+        "7.4 Famine": []
+      },
+      "UNIT SIX SOLUTIONS TO ENVIRONMENTAL AND SUSTAINABILITY PROBLEMS": {
+        "6.1 Environmental Problems": [],
+        "6.2 Sustainability Challenge": [],
+        "6.3 Environmental Education": [],
+        "6.4 Environmental Movements": [],
+        "6.5 Environmentally Friendly Indigenous Practices": []
+      },
+      "UNIT THREE MANAGEMENT OF CONFLICT OVER RESOURCES": {
+        "3.1 The Concept of Sustainable Development": [],
+        "3.2 Resource Use Policies and Related Conflicts": [],
+        "3.3 Governance of Natural Resources": [],
+        "3.4 Indigenous Conflict Resolution Practices": []
+      },
+      "UNIT TWO CLIMATE CHANGE": {
+        "2.1 Basic Concepts of Climate Change": [],
+        "2.2 Trends in Global Climate Change": [],
+        "2.3 Natural and Human Induced Climate Change": [],
+        "2.4 Consequences of Climate Change": [],
+        "2.5 Adaptation and Mitigation Strategies to Climate Change": [],
+        "2.6 International conventions and agreements on climate": [],
+        "2.7 Pillars of Climate Resilient Green Economy of Ethiopia": []
+      }
+    },
+    "History": {
+      "UNIT EIGHT Post 1991 Developments in Ethiopia": {
+        "8.1 The Transitional Government of Ethiopia": [],
+        "8.2 Ethiopia after the 1995 Constitution": [],
+        "8.3 Socio-Economic Issues": [],
+        "8.4 The Role of Ethiopia in Peace Keeping (Liberia, Rwanda, Sudan and Somalia)": []
+      },
+      "UNIT FIVE Global and Regional Developments Since 1945": {
+        "5.1 The Aftermath and Consequences of WW II": [],
+        "5.2 The United Nations Organization (the UN)": [],
+        "5.3 The Post-War Global Socio- Economic Recovery and Developments": [],
+        "5.4 The Cold War Realities": [],
+        "5.5 Situations in Asia during the Cold War": [],
+        "5.6 The Middle East": [],
+        "5.7 The Dissolution of the Communist Bloc and the Aftermath": []
+      },
+      "UNIT FOUR Society and Politics in the Age of World Wars, 1914-1945": {
+        "4.1 World War I and Its Settlement": [],
+        "4.2 The Russian Revolution of 1917": [],
+        "4.3 Interwar Period Capitalist Economy, Fascism and Nazism": [],
+        "4.4 World War II": []
+      },
+      "UNIT NINE Indigenous Knowledge Systems and Heritages of Ethiopia": {
+        "9.1 Indigenous Knowledge Definition and Unique Characteristic Features": [],
+        "9.2 Indigenous knowledge and Development": []
+      },
+      "UNIT ONE Development of Capitalism and Nationalism from 1815 to 1914": {
+        "1.1 Development of Capitalism": [],
+        "1.2 The Industrial Revolution": [],
+        "1.3 Nationalism": [],
+        "1.4 Unification of Italy": [],
+        "1.5 Unification of Germany": [],
+        "1.6 The American Civil War": [],
+        "1.7 The Eastern Question": []
+      },
+      "UNIT SEVEN Africa since the 1960s": {
+        "7.1 The Road to Independence and the Rise of Independent States in Africa": [],
+        "7.2 Politics in Independent African States": [],
+        "7.3 Economy and Society in Independent Africa": [],
+        "7.4 The Cold War and Africa": [],
+        "7.5 Pan-Africanism, from Organization of African Unity to African Union": []
+      },
+      "UNIT SIX Ethiopia Internal Developments and External Influences from 1941 to 1991": {
+        "6.1 The Restoration of the Imperial Rule and External Influences": [],
+        "6.2 Socioeconomic -Conditions and Social Organizations": [],
+        "6.3 Consolidation of Autocracy and Oppositions to the Monarchy": [],
+        "6.4 The 1974 Revolution The Downfall of the Emperor and the Rise of the Derg": [],
+        "6.5 Socioeconomic -and Political Reforms of the Military Regime": [],
+        "6.6 The Decline and Downfall of the Derg Regime Internal and External Threats": []
+      },
+      "UNIT THREE Social, Economic and Political Developments in Ethiopia, Mid, 19th C. to 1941": {
+        "3.1 Long Distance Trade and Peoples' Interaction in Ethiopia in the 19th Century": [],
+        "3.2 Power Rivalry and Consolidating Central Government, 1855-1913": [],
+        "3.3 Territorial Expansion and the Incorporation of Kingdoms": [],
+        "3.4 External Relations, Challenges and Threats": [],
+        "3.5 The Victory of Adwa": [],
+        "3.6 Religious Reforms": [],
+        "3.7 Power Struggle among Ruling Elites, 1906-1935": []
+      },
+      "UNIT TWO Africa and the Colonial Experience (1880s – 1960s)": {
+        "2.1 The Era of Legitimate Trade and Colonial Empires": [],
+        "2.2 African Resistance against Colonial Expansion": [],
+        "2.3 Colonial Administration and the Colonial States": []
+      }
+    },
+    "Mathematics": {
+      "Unit 1 SEQUENCES AND SERIES": {
+        "1.1 Sequence": [],
+        "1.2 Arithmetic and Geometric Sequences": [],
+        "1.3 The Sigma Notation and Partial Sums": [],
+        "1.4 Infinite Series": [],
+        "1.5 Applications of Sequence and Series in Daily life": []
+      },
+      "Unit 2 INTRODUCTIONS TO CALCULUS": {
+        "2.1 Introduction to Derivatives": [],
+        "2.2 Application of Derivative": [],
+        "2.3 Introduction to Integration": []
+      },
+      "Unit 3 STATISTICS": {
+        "3.1 Measures of Absolute Dispersions": [],
+        "3.2 Interpretation of Relative Dispersions": [],
+        "3.3 Use of Frequency Curves": [],
+        "3.4 Sampling Techniques": []
+      },
+      "Unit 4 INTRODUCTION TO LINEAR PROGRAMMING": {
+        "4.1 Graphical Solutions of System of Linear Inequalities": [],
+        "4.2 Maximum and Minimum Values": [],
+        "4.3 Applications": []
+      },
+      "Unit 5 MATHEMATICAL APPLICATIONS IN BUSINESS": {
+        "5.1 Basic Mathematical Concepts in Business": [],
+        "5.2 Time Value of Money": [],
+        "5.3 Saving, Investing and Borrowing Money": [],
+        "5.4 Taxation": []
+      }
+    },
+    "Physics": {
+      "Unit 1 Application of physics in other fields": {
+        "1.1 Physics and other sciences": [],
+        "1.2 Physics and engineering": [],
+        "1.3 Medical physics": [],
+        "1.4 Physics and defense technology": [],
+        "1.5 Physics in communication": []
+      },
+      "Unit 2 Two-dimensional motion": {
+        "2.1 Projectile motion": [],
+        "2.2 Rotational Motion": [],
+        "2.3 Rotational Dynamics": [],
+        "2.4 Planetary motion and Kepler's laws": [],
+        "2.5 Newton's law of universal Gravitation": []
+      },
+      "Unit 3 Fluid Mechanics": {
+        "3.1 Fluid Statics": [],
+        "3.2 Pressure in fluids at rest": [],
+        "3.3 Archimedes' principle": [],
+        "3.4 Fluid flow": [],
+        "3.5 Safety and high pressure": []
+      },
+      "Unit 4 Electromagnetism": {
+        "4.1 Magnets and Magnetic field": [],
+        "4.2 Magnetic field lines": [],
+        "4.3 Current and Magnetism": [],
+        "4.4 Electromagnetic Induction": [],
+        "4.5 Faraday's Law of electromagnetic Induction": [],
+        "4.6 Transformers": [],
+        "4.7 Application and safety": []
+      },
+      "Unit 5 Basics of electronics": {
+        "5.1 Semiconductors": [],
+        "5.2 Diodes and their Functions": [],
+        "5.3 Rectification": [],
+        "5.4 Transistors and their application": [],
+        "5.5 Integrated Circuits": [],
+        "5.6 Logic gates and logic circuits": [],
+        "5.7 Application of electronics": []
+      }
+    }
+  }
+}

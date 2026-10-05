@@ -20,12 +20,13 @@ The Flutter app (`vectorlab_cientside_flutter_app`) mirrors **vectorlab-tma** an
 | TMA | `POST /api/auth/telegram` with WebApp `initData` |
 | Flutter | Open `GET /auth/telegram-login` → Widget → `POST /api/auth/telegram-login` → deep link `vectorlab://auth-callback` |
 
-Both resolve to the same `telegram_{id}` user and `auth_sessions` seat.
+Both resolve to the same `telegram_{id}` user (JWT auth; no single-device seat lock).
 
 ## Do not
 
 - Point Flutter at Hetzner / duckdns
 - Invent a parallel auth backend outside the CF Worker
 - Edit Workers for one-off Flutter-only product features unrelated to shared auth/API
+- Create **new D1 tables/columns/migrations** for Flutter — schema is shared with TMA only; this app is a client mirror
 
 Demo packs (`ALLOW_DEMO_PACKS`) remain for offline / unsigned UI exploration.

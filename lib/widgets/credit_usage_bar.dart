@@ -24,22 +24,16 @@ class CreditUsageBar extends StatelessWidget {
             0)
         .toInt()
         .clamp(0, 1 << 30);
-    final allowance = (num.tryParse('${credits['allowance'] ?? 0}') ?? 0).toInt();
-    final dailyAllowance =
-        num.tryParse('${credits['daily_allowance'] ?? ''}');
-    final total = (isPro
-            ? allowance
-            : (dailyAllowance?.toInt() ?? allowance))
-        .clamp(0, 1 << 30);
-    final remainingRaw = credits['remaining'];
-    final remaining = remainingRaw != null
-        ? (num.tryParse('$remainingRaw') ?? 0).toInt().clamp(0, 1 << 30)
-        : (grantWallet + tierCredits);
-    final scale = total > 0 ? total : 1;
-    final serverPercent = num.tryParse('${credits['remaining_percent'] ?? ''}');
-    final remainingPercent = serverPercent != null
-        ? serverPercent.round().clamp(0, 100)
-        : ((tierCredits / scale) * 100).round().clamp(0, 100);
+    final allowance =
+        (num.tryParse('${credits['allowance'] ?? 0}') ?? 0).toInt().clamp(0, 1 << 30);
+    final monthlyRaw = credits['monthly_remaining'];
+    final monthlyRemaining = monthlyRaw != null
+        ? (num.tryParse('$monthlyRaw') ?? 0).toInt().clamp(0, 1 << 30)
+        : tierCredits;
+    final usable = monthlyRemaining + grantWallet;
+    final scale = allowance > 0 ? allowance : 1;
+    final remainingPercent =
+        ((monthlyRemaining / scale) * 100).round().clamp(0, 100);
     final barColor = isPro ? VlColors.accentGreen : VlColors.accentBlue;
     final tierColor = isPro ? VlColors.accentGreen : VlColors.hint;
     final resetAt = credits['reset_at']?.toString();
@@ -66,7 +60,7 @@ class CreditUsageBar extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: '$remaining',
+                      text: '$usable',
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
@@ -108,22 +102,22 @@ class CreditUsageBar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${isPro ? 'Monthly' : 'Daily'} $tierCredits/$scale'
+                  '${allowance > 0 ? 'Monthly remaining $monthlyRemaining/$allowance' : 'Monthly remaining $monthlyRemaining'}'
                   '${grantWallet > 0 ? ' · grant $grantWallet' : ''}',
                   style: const TextStyle(fontSize: 9, color: VlColors.hint),
                 ),
               ),
               Text(
-                '$remainingPercent% of ${isPro ? 'month' : 'day'} left',
+                '$remainingPercent% of month left',
                 style: const TextStyle(fontSize: 9, color: VlColors.hint),
               ),
             ],
           ),
-          if (!isPro && resetAt != null && resetAt.isNotEmpty)
+          if (resetAt != null && resetAt.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
-                'Daily pool resets at $resetAt',
+                'Resets on the 1st of each month',
                 style: const TextStyle(fontSize: 9, color: VlColors.hint),
               ),
             ),

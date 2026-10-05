@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/vl_colors.dart';
 import '../../data/api_client.dart';
@@ -9,21 +11,22 @@ import '../../models/question.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 
-/// Live olympiad exam — questions without answer keys; server grades on submit.
+/// Live olympiad exam. Same rules as the Mini App: pack by olympiad id,
+/// wall-clock end time, local score, submit only in the final 25%.
 class OlympiadExamView extends ConsumerStatefulWidget {
   const OlympiadExamView({
     super.key,
     required this.olympiadId,
     required this.title,
-    required this.bundleName,
-    required this.durationMinutes,
+    required this.endTime,
+    required this.startTime,
     required this.onExit,
   });
 
   final String olympiadId;
   final String title;
-  final String bundleName;
-  final int durationMinutes;
+  final DateTime endTime;
+  final DateTime startTime;
   final VoidCallback onExit;
 
   @override
@@ -31,9 +34,12 @@ class OlympiadExamView extends ConsumerStatefulWidget {
 }
 
 class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
+  static const _sessionKey = 'vl_oly_session_v1';
+  static const _pendingKey = 'vl_oly_pending_v1';
   bool _loading = true;
   String? _error;
   List<VlQuestion> _questions = [];
+  List<int> _keys = [];
   final Map<int, int> _answers = {};
   int _index = 0;
   int _secondsLeft = 0;
@@ -63,15 +69,17 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
     try {
       await api.olympiadRegister(widget.olympiadId);
       await api.olympiadStartAck(widget.olympiadId);
-      final bundle = await api.olympiadBundle(widget.bundleName);
+      final bundle = await api.olympiadBundle(widget.olympiadId);
       final raw = bundle['questions'];
       final list = <VlQuestion>[];
+      final keys = <int>[];
       if (raw is List) {
         for (var i = 0; i < raw.length; i++) {
           final e = raw[i];
           if (e is! Map) continue;
           final m = Map<String, dynamic>.from(e);
-          // Client-safe: no correct index / explanation from server.
+          final key = int.tryParse('${m['correctIndex'] ?? m['correct_answer_index'] ?? 0}') ?? 0;
+          keys.add(key);
           list.add(
             VlQuestion(
               id: (m['id'] ?? 'oly_$i').toString(),
@@ -79,7 +87,7 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
               options: (m['options'] is List)
                   ? (m['options'] as List).map((o) => o.toString()).toList()
                   : const [],
-              correctAnswerIndex: -1,
+              correctAnswerIndex: key,
               explanation: '',
               subject: 'olympiad',
               chapter: widget.title,
@@ -92,22 +100,27 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
         throw ApiException('Olympiad questions unavailable');
       }
       _startedAt = DateTime.now();
-      _secondsLeft = widget.durationMinutes * 60;
+      _secondsLeft = _remainingSeconds();
       _timer?.cancel();
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted) return;
-        if (_secondsLeft <= 1) {
+        if (!mounted || _result != null) return;
+        final left = _remainingSeconds();
+        if (left <= 0) {
           _timer?.cancel();
+          setState(() => _secondsLeft = 0);
           _submit(auto: true);
           return;
         }
-        setState(() => _secondsLeft -= 1);
+        setState(() => _secondsLeft = left);
       });
       if (!mounted) return;
       setState(() {
         _questions = list;
+        _keys = keys;
         _loading = false;
       });
+      await _restoreSession();
+      if (_secondsLeft <= 0) _submit(auto: true);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -125,8 +138,98 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
 
   String _letter(int idx) => String.fromCharCode(65 + idx);
 
+  int _remainingSeconds() {
+    final left = widget.endTime.difference(DateTime.now()).inSeconds;
+    return left < 0 ? 0 : left;
+  }
+
+  /// Mini App: manual submit opens at 75% of the shared window.
+  bool get _submitWindowOpen {
+    if (_secondsLeft <= 0) return true;
+    final windowMs = widget.endTime.difference(widget.startTime).inMilliseconds;
+    if (windowMs <= 0) return true;
+    final opens = widget.startTime.add(
+      Duration(milliseconds: (windowMs * 0.75).round()),
+    );
+    return !DateTime.now().isBefore(opens);
+  }
+
+  Future<void> _persistSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _sessionKey,
+      jsonEncode({
+        'olympiadId': widget.olympiadId,
+        'answers': _answers.map((k, v) => MapEntry('$k', v)),
+        'index': _index,
+        'startedAt': _startedAt?.toIso8601String(),
+      }),
+    );
+  }
+
+  Future<void> _restoreSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_sessionKey);
+    if (raw == null || raw.isEmpty) return;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map || decoded['olympiadId']?.toString() != widget.olympiadId) {
+      return;
+    }
+    final answers = <int, int>{};
+    final rawAnswers = decoded['answers'];
+    if (rawAnswers is Map) {
+      rawAnswers.forEach((key, value) {
+        final i = int.tryParse('$key');
+        final sel = int.tryParse('$value');
+        if (i != null && sel != null && i >= 0 && i < _questions.length) {
+          answers[i] = sel;
+        }
+      });
+    }
+    final idx = int.tryParse('${decoded['index'] ?? 0}') ?? 0;
+    final started = DateTime.tryParse('${decoded['startedAt'] ?? ''}');
+    if (!mounted) return;
+    setState(() {
+      _answers
+        ..clear()
+        ..addAll(answers);
+      _index = idx.clamp(0, _questions.length - 1);
+      if (started != null) _startedAt = started;
+    });
+  }
+
+  Future<void> _clearSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_sessionKey);
+    await prefs.remove(_pendingKey);
+  }
+
+  Future<void> _savePending(int score, int elapsed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _pendingKey,
+      jsonEncode({
+        'olympiadId': widget.olympiadId,
+        'score': score,
+        'timeTakenSeconds': elapsed,
+      }),
+    );
+  }
+
+  int _localScore() {
+    if (_questions.isEmpty) return 0;
+    var correct = 0;
+    for (var i = 0; i < _questions.length; i++) {
+      final sel = _answers[i];
+      final key = i < _keys.length ? _keys[i] : _questions[i].correctAnswerIndex;
+      if (sel != null && sel == key) correct += 1;
+    }
+    return ((correct / _questions.length) * 100).round();
+  }
+
   Future<void> _submit({bool auto = false}) async {
     if (_submitting || _result != null) return;
+    if (!auto && !_submitWindowOpen) return;
     setState(() => _submitting = true);
     _timer?.cancel();
     final answers = <String>[];
@@ -135,13 +238,15 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
       answers.add(sel == null ? '' : _letter(sel));
     }
     final elapsed = _startedAt == null
-        ? null
+        ? 0
         : DateTime.now().difference(_startedAt!).inSeconds;
+    final score = _localScore();
     final api = ref.read(apiClientProvider);
     try {
       final res = await api.olympiadSubmit(
         olympiadId: widget.olympiadId,
         answers: answers,
+        score: score,
         timeTakenSeconds: elapsed,
       );
       if (!mounted) return;
@@ -149,6 +254,7 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
         _result = res;
         _submitting = false;
       });
+      await _clearSession();
       ref.read(appControllerProvider).showToast(
             auto ? 'Time up — submitted' : 'Olympiad submitted',
           );
@@ -157,6 +263,7 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
         final backup = await api.olympiadSubmit(
           olympiadId: widget.olympiadId,
           answers: answers,
+          score: score,
           timeTakenSeconds: elapsed,
           backup: true,
         );
@@ -165,7 +272,9 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
           _result = backup;
           _submitting = false;
         });
+        await _clearSession();
       } catch (_) {
+        await _savePending(score, elapsed);
         if (!mounted) return;
         setState(() => _submitting = false);
         ref.read(appControllerProvider).showToast(
@@ -243,7 +352,7 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Graded on the server — answer keys never left the cloud.',
+              'Score saved. Rankings publish after the exam ends.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: VlColors.hint),
             ),
@@ -315,7 +424,10 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
                   : VlColors.card,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
-                onTap: () => setState(() => _answers[_index] = i),
+                onTap: () {
+                  setState(() => _answers[_index] = i);
+                  _persistSession();
+                },
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   width: double.infinity,
@@ -340,28 +452,41 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
         Row(
           children: [
             TextButton(
-              onPressed: _index > 0 ? () => setState(() => _index -= 1) : null,
+              onPressed: _index > 0
+                  ? () {
+                      setState(() => _index -= 1);
+                      _persistSession();
+                    }
+                  : null,
               child: const Text('Prev'),
             ),
             const Spacer(),
             if (_index < _questions.length - 1)
               FilledButton(
-                onPressed: () => setState(() => _index += 1),
+                onPressed: () {
+                  setState(() => _index += 1);
+                  _persistSession();
+                },
                 style: FilledButton.styleFrom(
                   backgroundColor: VlColors.accentOrange,
                   foregroundColor: Colors.black,
                 ),
                 child: const Text('Next'),
-              )
-            else
-              FilledButton(
-                onPressed: _submitting ? null : () => _submit(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: VlColors.accentGreen,
-                  foregroundColor: Colors.black,
-                ),
-                child: Text(_submitting ? 'Submitting…' : 'Submit'),
               ),
+            FilledButton(
+              onPressed: (_submitting || !_submitWindowOpen) ? null : () => _submit(),
+              style: FilledButton.styleFrom(
+                backgroundColor: VlColors.accentGreen,
+                foregroundColor: Colors.black,
+              ),
+              child: Text(
+                _submitting
+                    ? 'Submitting…'
+                    : _submitWindowOpen
+                        ? 'Submit'
+                        : 'Submit opens later',
+              ),
+            ),
           ],
         ),
       ],

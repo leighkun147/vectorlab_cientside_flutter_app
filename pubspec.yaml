@@ -11,13 +11,19 @@ dependencies:
     sdk: flutter
   app_links: ^6.4.0
   cupertino_icons: ^1.0.8
+  flutter_math_fork: ^0.7.2
+  flutter_markdown: ^0.7.6
   flutter_riverpod: ^2.6.1
   flutter_secure_storage: ^9.2.4
+  flutter_svg: ^2.0.17
   google_fonts: ^6.2.1
   http: ^1.2.2
   shared_preferences: ^2.3.3
   url_launcher: ^6.3.1
   uuid: ^4.5.1
+  crypto: ^3.0.7
+  pointycastle: ^4.0.0
+  flutter_custom_tabs: ^2.5.0
 
 dev_dependencies:
   flutter_test:
@@ -27,6 +33,15 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # Demo quiz packs only (ALLOW_DEMO_PACKS). Curriculum + exams catalog
-    # come from versioned UI config (Worker /api/ui-version → R2).
+    # Demo quiz packs + catalog shells when Worker ui-config is unavailable
+    # (ALLOW_DEMO_PACKS / unsigned). Signed-in users prefer boot uiConfigs.
     - assets/data/demo_questions.json
+    - assets/data/chapters.json
+    - assets/data/model_exams_structure.json
+    - assets/roadmap/
+    - assets/emoji/
+    - assets/emoji/plan-reveal/
+    - assets/achievements/
+    - assets/stickers/
+    - assets/images/
+    - assets/branding/vector_logo.png

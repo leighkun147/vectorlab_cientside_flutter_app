@@ -10,12 +10,6 @@ class ApiException implements Exception {
   final int? statusCode;
   final String? code;
 
-  bool get isSessionSuperseded =>
-      statusCode == 401 &&
-      (code == 'SESSION_SUPERSEDED' ||
-          message.toLowerCase().contains('another device') ||
-          message.toLowerCase().contains('session'));
-
   @override
   String toString() => message;
 }
@@ -52,8 +46,11 @@ class ApiClient {
     return _send('POST', path, body: body);
   }
 
-  Future<Map<String, dynamic>> delete(String path) {
-    return _send('DELETE', path);
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, dynamic>? body,
+  }) {
+    return _send('DELETE', path, body: body);
   }
 
   /// Login Widget payload → backend (endpoint to be deployed on CF).
@@ -61,9 +58,100 @@ class ApiClient {
     return post('/api/auth/telegram-login', body: widgetPayload);
   }
 
+  /// Shared Play tester password. The digits are checked in D1; this call
+  /// does not send a Bearer token, and a rejection must not expire a session.
+  Future<Map<String, dynamic>> playTesterLogin(String password) {
+    return _send(
+      'POST',
+      '/api/auth/play-tester',
+      body: {'password': password},
+      withAuth: false,
+    );
+  }
+
   Future<Map<String, dynamic>> fetchProfile() => get('/api/user/profile');
 
+  /// TMA-aligned single hydrate: users JOIN boot_config (Bearer JWT).
+  Future<Map<String, dynamic>> fetchBoot() => get('/api/boot');
+
+  /// One D1 read of `study_plans` for grade + stream + season.
+  /// Week index itself comes from boot `curriculum.effective_week_index`.
+  Future<Map<String, dynamic>> fetchStudyPlan({
+    required int grade,
+    required String stream,
+    required String period,
+    required String planPeriod,
+  }) {
+    return get('/api/study-plan', query: {
+      'grade': '$grade',
+      'stream': stream,
+      'period': period,
+      'plan_period': planPeriod,
+    });
+  }
+
   Future<Map<String, dynamic>> fetchCredits() => get('/api/credits');
+
+  /// Same body the Mini App posts from `creditDelta.js`.
+  Future<Map<String, dynamic>> syncProfile(Map<String, dynamic> body) {
+    return post('/api/profile/sync', body: body);
+  }
+
+  /// Live Telegram channel membership (bypasses the local receipt).
+  Future<Map<String, dynamic>> verifyChannelMembership() {
+    return post('/api/channel/verify', body: {});
+  }
+
+  /// Unban if kicked and return a fresh invite URL.
+  Future<Map<String, dynamic>> prepareChannelJoin() {
+    return post('/api/channel/prepare-join', body: {});
+  }
+
+  /// TMA `createPeerChallengeInvite` — Worker returns the Mini App share URL.
+  Future<Map<String, dynamic>> createPeerChallengeInvite(
+    Map<String, dynamic> payload,
+  ) {
+    return post('/api/invites/peer-challenge', body: {
+      ...payload,
+      'sendCard': true,
+    });
+  }
+
+  /// TMA `createOlympiadInvite`. Omit [olympiadId] to share the Olympiads hub.
+  Future<Map<String, dynamic>> createOlympiadInvite({String? olympiadId}) {
+    final id = olympiadId?.trim() ?? '';
+    return post('/api/invites/olympiad', body: {
+      'sendCard': true,
+      if (id.isNotEmpty) 'olympiadId': id,
+    });
+  }
+
+  /// TMA `createProfileShareCard`.
+  Future<Map<String, dynamic>> createProfileShareCard(String targetUid) {
+    return post('/api/profile/share-card', body: {'targetUid': targetUid});
+  }
+
+  /// TMA `createQuestionShareCard`.
+  Future<Map<String, dynamic>> createQuestionShareCard(
+    Map<String, dynamic> payload,
+  ) {
+    return post('/api/questions/share-card', body: payload);
+  }
+
+  /// Chapter inventory for create-UI sliders (TMA `fetchChallengeAvailableCount`).
+  Future<Map<String, dynamic>> fetchChallengeAvailableCount({
+    required String subject,
+    required int grade,
+    required String chapter,
+    String? subChapter,
+  }) {
+    return get('/api/challenge/available-count', query: {
+      'subject': subject,
+      'grade': '$grade',
+      'chapter': chapter,
+      if (subChapter != null && subChapter.isNotEmpty) 'subChapter': subChapter,
+    });
+  }
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> body) {
     return post('/api/user/update', body: body);
@@ -89,39 +177,56 @@ class ApiClient {
     });
   }
 
-  Future<Map<String, dynamic>> h2hMatchmake({
+  /// TMA `h2hPickGhost` — ghost + question_ids + botPlan (no h2h_matches row).
+  Future<Map<String, dynamic>> h2hPickGhost({
     required String subject,
     required String chapter,
     required int questionCount,
+    required int grade,
+    String? subChapter,
   }) {
-    return post('/api/h2h/matchmake', body: {
+    return post('/api/h2h/pick-ghost', body: {
       'subject': subject,
       'chapter': chapter,
       'questionCount': questionCount,
+      'grade': grade,
+      if (subChapter != null && subChapter.isNotEmpty) 'subChapter': subChapter,
     });
   }
 
-  Future<Map<String, dynamic>> h2hStart(String matchId) {
-    return post('/api/h2h/$matchId/start');
+  /// 3rd lobby idle leave — deducts credits server-side (TMA `h2hLobbyIdlePenalty`).
+  Future<Map<String, dynamic>> h2hLobbyIdlePenalty() {
+    return post('/api/h2h/lobby-idle-penalty', body: {});
   }
 
-  Future<Map<String, dynamic>> h2hGet(String matchId) {
-    return get('/api/h2h/$matchId');
-  }
-
-  Future<Map<String, dynamic>> h2hAnswer(
-    String matchId, {
-    required int questionIndex,
-    required String result,
+  /// TMA `submitChallengeAnswers` — client-graded score write.
+  Future<Map<String, dynamic>> submitChallenge({
+    required String challengeId,
+    required int correct,
+    required int total,
+    required int scorePercent,
+    required int timeTakenSeconds,
+    String? avatar,
   }) {
-    return post('/api/h2h/$matchId/answer', body: {
-      'questionIndex': questionIndex,
-      'result': result,
+    return post('/api/challenge/submit', body: {
+      'challenge_id': challengeId.trim().toUpperCase(),
+      'correct': correct,
+      'total': total,
+      'score_percent': scorePercent,
+      'time_taken_seconds': timeTakenSeconds,
+      if (avatar != null && avatar.isNotEmpty) 'avatar': avatar,
     });
   }
 
-  Future<Map<String, dynamic>> h2hAbandon(String matchId) {
-    return post('/api/h2h/$matchId/abandon');
+  /// TMA `fetchChallengeDetails`.
+  Future<Map<String, dynamic>> fetchChallengeDetails(String challengeId) {
+    final id = challengeId.trim().toUpperCase();
+    return get('/api/challenge/$id');
+  }
+
+  /// TMA `fetchChallengeHistory`.
+  Future<Map<String, dynamic>> fetchChallengeHistory({int limit = 3}) {
+    return get('/api/user/challenge-history', query: {'limit': '$limit'});
   }
 
   Future<Map<String, dynamic>> olympiadsActive() => get('/api/olympiads/active');
@@ -143,6 +248,7 @@ class ApiClient {
   Future<Map<String, dynamic>> olympiadSubmit({
     required String olympiadId,
     required List<dynamic> answers,
+    required int score,
     int? timeTakenSeconds,
     bool backup = false,
   }) {
@@ -151,6 +257,7 @@ class ApiClient {
       body: {
         'olympiadId': olympiadId,
         'answers': answers,
+        'score': score,
         if (timeTakenSeconds != null) 'timeTakenSeconds': timeTakenSeconds,
       },
     );
@@ -165,10 +272,11 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? body,
+    bool withAuth = true,
   }) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
     final token = authToken;
-    if (token != null && token.isNotEmpty) {
+    if (withAuth && token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
 
@@ -178,7 +286,11 @@ class ApiClient {
       case 'GET':
         res = await _client.get(uri, headers: headers);
       case 'DELETE':
-        res = await _client.delete(uri, headers: headers);
+        res = await _client.delete(
+          uri,
+          headers: headers,
+          body: body == null ? null : jsonEncode(body),
+        );
       default:
         res = await _client.post(
           uri,
@@ -196,14 +308,14 @@ class ApiClient {
     if (res.statusCode == 401) {
       final code = json['code']?.toString();
       final err = ApiException(
-        (json['error'] ?? 'Unauthorized').toString(),
+        (json['message'] ?? json['error'] ?? 'Unauthorized').toString(),
         statusCode: 401,
         code: code,
       );
-      if (err.isSessionSuperseded) {
-        onSessionExpired?.call(
-          'Your account was logged in from another device.',
-        );
+      // Expired / invalid JWT on an authenticated call. Login rejections
+      // (tester password) must not be treated as a dead session.
+      if (withAuth) {
+        onSessionExpired?.call('Session expired. Sign in again.');
       }
       throw err;
     }
