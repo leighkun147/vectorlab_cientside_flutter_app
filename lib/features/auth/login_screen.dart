@@ -193,16 +193,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 )
                               : const SizedBox(width: double.infinity),
                         ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Approve in Telegram and you are back on your account.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: VlColors.hint,
-                            height: 1.4,
-                          ),
-                        ),
                         const Spacer(flex: 4),
                       ],
                     ),
