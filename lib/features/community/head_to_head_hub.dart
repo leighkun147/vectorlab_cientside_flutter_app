@@ -17,6 +17,7 @@ import '../../state/app_controller.dart';
 import '../study/widgets/grade_carousel.dart';
 import '../study/widgets/practice_question.dart';
 import 'h2h_local_duel.dart';
+import 'h2h_rivalry.dart';
 
 /// Mirrors TMA `HeadToHeadHub` — pick-ghost → questions-by-ids → local duel.
 class HeadToHeadHub extends ConsumerStatefulWidget {
@@ -289,7 +290,7 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
         _rivalName = ['Abebe', 'Hanna', 'Yonas', 'Sara'][Random().nextInt(4)];
         _match = {
           'id': 'preview',
-          'opponent': {'name': _rivalName},
+          'opponent': {'name': _rivalName, 'grade': grade},
           'subject': _subjectKey,
           'chapter': _chapterName,
           'questionCount': count,
@@ -511,6 +512,13 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
   int _gradeFor(AppController app) =>
       app.isAuthenticated ? app.userProfile.grade : app.selectedGrade;
 
+  String _rivalGradeLabel(int fallback) {
+    final opponent = _match?['opponent'];
+    final raw = opponent is Map ? opponent['grade'] : null;
+    final n = raw is int ? raw : int.tryParse('$raw');
+    return 'Grade ${n ?? fallback}';
+  }
+
   Future<void> _leaveBattle() async {
     final app = ref.read(appControllerProvider);
     final guestBattle =
@@ -540,8 +548,14 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
                   child: ValueListenableBuilder<int>(
                     valueListenable: _battleRev,
                     builder: (_, __, ___) {
+                      final profile =
+                          ref.read(appControllerProvider).userProfile;
+                      final youName = profile.name.trim().isEmpty
+                          ? 'You'
+                          : profile.name.trim();
                       return _BattleArena(
                         phase: _phase,
+                        youName: youName,
                         rivalName: _rivalName,
                         youScore: _youScore,
                         rivalScore: _rivalScore,
@@ -882,40 +896,17 @@ class _HeadToHeadHubState extends ConsumerState<HeadToHeadHub> {
               child: _phase == 'searching'
                   ? const _RivalSearchSpinner()
                   : _phase == 'found'
-                      ? Column(
-                          children: [
-                            Text(
-                              'Match found · $_rivalName',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: VlColors.text,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Start within a few seconds or they leave',
-                              style: TextStyle(
-                                  fontSize: 11, color: VlColors.hint),
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton(
-                                onPressed: _busy ? null : _startBattle,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: VlColors.accentPurple,
-                                  foregroundColor: Colors.white,
-                                ),
-                                child: const Text('Start Battle'),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: _reset,
-                              child: const Text('Cancel',
-                                  style: TextStyle(color: VlColors.hint)),
-                            ),
-                          ],
+                      ? H2hMatchFound(
+                          youName: app.userProfile.name.trim().isEmpty
+                              ? 'You'
+                              : app.userProfile.name.trim(),
+                          rivalName: _rivalName,
+                          rivalGradeLabel: _rivalGradeLabel(grade),
+                          detail:
+                              '${_match?['questionCount'] ?? _questionCount} Q · ${SubjectMetaCatalog.of(_subjectKey ?? '').label}',
+                          busy: _busy,
+                          onStart: _startBattle,
+                          onCancel: _reset,
                         )
                       : _phase == 'declined'
                           ? Padding(
@@ -1265,6 +1256,7 @@ class _ConfigBody extends StatelessWidget {
 class _BattleArena extends StatelessWidget {
   const _BattleArena({
     required this.phase,
+    required this.youName,
     required this.rivalName,
     required this.youScore,
     required this.rivalScore,
@@ -1280,6 +1272,7 @@ class _BattleArena extends StatelessWidget {
   });
 
   final String phase;
+  final String youName;
   final String rivalName;
   final int youScore;
   final int rivalScore;
@@ -1348,11 +1341,12 @@ class _BattleArena extends StatelessWidget {
             ),
             Expanded(
               child: result
-                  ? _ResultBody(
+                  ? H2hVerdict(
                       draw: draw,
                       won: won,
                       youScore: youScore,
                       rivalScore: rivalScore,
+                      youName: youName,
                       rivalName: rivalName,
                       onExit: onExit,
                       actionLabel: signInOnExit
@@ -1449,91 +1443,12 @@ class _BattleArena extends StatelessWidget {
   }
 
   Widget _scoreRow() {
-    return Row(
-      children: [
-        Flexible(
-          child: _ScorePill(
-            label: 'You',
-            score: youScore,
-            color: VlColors.accentGreen,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          '${index + 1}/${questions.length}',
-          style: const TextStyle(fontSize: 12, color: VlColors.hint),
-        ),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: _ScorePill(
-              label: rivalName,
-              score: rivalScore,
-              color: VlColors.accentPurple,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ResultBody extends StatelessWidget {
-  const _ResultBody({
-    required this.draw,
-    required this.won,
-    required this.youScore,
-    required this.rivalScore,
-    required this.rivalName,
-    required this.onExit,
-    this.actionLabel = 'Back to hub',
-  });
-
-  final bool draw;
-  final bool won;
-  final int youScore;
-  final int rivalScore;
-  final String rivalName;
-  final VoidCallback onExit;
-  final String actionLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              draw ? 'Draw' : (won ? 'Victory' : 'Defeat'),
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
-                color: draw
-                    ? VlColors.accentOrange
-                    : (won ? VlColors.accentGreen : VlColors.accentRed),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'You $youScore · $rivalName $rivalScore',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: VlColors.hint, fontSize: 14),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: onExit,
-              style: FilledButton.styleFrom(
-                backgroundColor: VlColors.accentGreen,
-                foregroundColor: Colors.black,
-              ),
-              child: Text(actionLabel),
-            ),
-          ],
-        ),
-      ),
+    return H2hScoreBar(
+      youLabel: 'You',
+      youScore: youScore,
+      rivalLabel: rivalName,
+      rivalScore: rivalScore,
+      centerLabel: '${index + 1}/${questions.length}',
     );
   }
 }
@@ -1629,40 +1544,6 @@ class _Ring extends StatelessWidget {
         strokeWidth: 2,
         color: color,
         backgroundColor: color.withValues(alpha: 0.25),
-      ),
-    );
-  }
-}
-
-class _ScorePill extends StatelessWidget {
-  const _ScorePill({
-    required this.label,
-    required this.score,
-    required this.color,
-  });
-
-  final String label;
-  final int score;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Text(
-        '$label $score',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
       ),
     );
   }

@@ -7,18 +7,23 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.TextView
 
 /** Telegram phone login in this app's own WebView.
  * Cookies are wiped first so Chrome cannot hand back the last account.
+ * The page is Telegram's full phone form, not the embed button.
  */
 class FreshTelegramLoginActivity : Activity() {
     private var webView: WebView? = null
+    private var started = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,28 +55,61 @@ class FreshTelegramLoginActivity : Activity() {
                 ),
             )
         }
+        val status = TextView(this).apply {
+            setTextColor(Color.parseColor("#FF9500"))
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(32, 8, 32, 8)
+            text = "Opening Telegram login…"
+        }
         val web = WebView(this)
         web.setBackgroundColor(Color.BLACK)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.settings.javaScriptCanOpenWindowsAutomatically = true
+        web.settings.setSupportMultipleWindows(false)
+        web.settings.loadsImagesAutomatically = true
+        // A WebView token ("wv") makes Telegram refuse the phone form.
         web.settings.userAgentString =
             "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+        web.webChromeClient = WebChromeClient()
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequest,
-            ): Boolean = handoff(request.url.toString())
+            ): Boolean = handoff(request.url)
 
             @Deprecated("Legacy WebView callback")
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
-                handoff(url)
+                handoff(Uri.parse(url))
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                status.text = ""
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError,
+            ) {
+                if (request.isForMainFrame) {
+                    status.text = "Could not open Telegram login. Check the connection and try again."
+                }
+            }
         }
         root.addView(
             bar,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (48 * resources.displayMetrics.density).toInt(),
+            ),
+        )
+        root.addView(
+            status,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
             ),
         )
         root.addView(
@@ -89,29 +127,44 @@ class FreshTelegramLoginActivity : Activity() {
         cookies.setAcceptCookie(true)
         cookies.setAcceptThirdPartyCookies(web, true)
         cookies.removeAllCookies {
+            if (started) return@removeAllCookies
+            started = true
             cookies.flush()
             web.loadUrl(url)
         }
+        // Some devices never call the cookie callback. Load anyway.
+        web.postDelayed({
+            if (started) return@postDelayed
+            started = true
+            web.loadUrl(url)
+        }, 700)
     }
 
-    private fun handoff(url: String): Boolean {
-        val uri = Uri.parse(url)
-        if (uri.scheme == "vectorlab" && uri.host == "auth-callback") {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, uri).setPackage(packageName),
-            )
+    private fun handoff(uri: Uri): Boolean {
+        val scheme = uri.scheme ?: return false
+        if (scheme == "vectorlab" && uri.host == "auth-callback") {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(packageName))
             finish()
             return true
         }
-        if (uri.scheme == "intent") {
+        if (scheme == "tg" || scheme == "telegram") {
             try {
-                val parsed = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: Exception) {
+            }
+            return true
+        }
+        if (scheme == "intent") {
+            try {
+                val parsed = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
                 val data = parsed.data
                 if (data != null && data.scheme == "vectorlab") {
-                    startActivity(
-                        Intent(Intent.ACTION_VIEW, data).setPackage(packageName),
-                    )
+                    startActivity(Intent(Intent.ACTION_VIEW, data).setPackage(packageName))
                     finish()
+                    return true
+                }
+                if (data != null && (data.scheme == "tg" || data.scheme == "telegram")) {
+                    startActivity(Intent(Intent.ACTION_VIEW, data))
                     return true
                 }
             } catch (_: Exception) {

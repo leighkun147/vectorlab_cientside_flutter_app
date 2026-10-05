@@ -378,7 +378,8 @@ class AppController extends ChangeNotifier {
       } else {
         final prefs = await SharedPreferences.getInstance();
         guestH2hUsed = prefs.getString(_guestH2hPref) == '1';
-        if (_authGeneration == gen && !guestH2hUsed) {
+        if (_authGeneration == gen) {
+          // Unsigned opens land in the app. Sign-in is a card on a real action.
           demoMode = true;
           onboardingVisible = false;
           userProfile = userProfile.copyWith(
@@ -387,8 +388,6 @@ class AppController extends ChangeNotifier {
             isFirstTime: false,
           );
           await prefs.setString('vl_demo_mode', '1');
-        } else if (guestH2hUsed) {
-          await prefs.remove('vl_demo_mode');
         }
         await _loadCatalogsFallback();
       }
@@ -501,6 +500,13 @@ class AppController extends ChangeNotifier {
 
     final cur = boot['curriculum'];
     curriculum = cur is Map ? Map<String, dynamic>.from(cur) : null;
+    if (curriculum == null && isAuthenticated && !demoMode) {
+      curriculum = {
+        'period': 'off_season',
+        'effective_week_index': 0,
+        'week_label': 'This week',
+      };
+    }
 
     // Prefer top-level question_bank_counts (TMA App.jsx); also accept uiConfigs.question_counts.
     final qbc =
@@ -1456,7 +1462,6 @@ class AppController extends ChangeNotifier {
   Future<void> enterDemoMode({
     String displayName = 'Guest',
   }) async {
-    if (guestH2hUsed) return;
     signInContinueLine = null;
     // Called after a short UI delay from the login button so we are past the
     // gesture frame (sync notify mid-tap blanked Skia/CanvasKit on some GPUs).

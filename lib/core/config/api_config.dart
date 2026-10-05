@@ -62,14 +62,13 @@ abstract final class ApiConfig {
     return '$base/auth/telegram-login?redirect=$q';
   }
 
-  /// Telegram phone login for an account other than the one Chrome remembers.
-  /// The origin is the public site, which is the name Telegram shows.
+  /// Full phone-number page. `embed=1` is only the tiny button and stays blank
+  /// when opened as the page itself, so a different account never gets a form.
   static String freshTelegramAuthUrl() {
     final origin = telegramLoginBaseUrl.replaceAll(RegExp(r'/$'), '');
     return Uri.https('oauth.telegram.org', '/auth', {
       'bot_id': '8890029116',
       'origin': origin,
-      'embed': '1',
       'request_access': 'write',
       'return_to': telegramLoginUrl(),
     }).toString();

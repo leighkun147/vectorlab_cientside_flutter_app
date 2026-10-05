@@ -13,6 +13,7 @@ import '../study/study_tab.dart';
 import 'account_restore_gate.dart';
 import 'channel_join_gate.dart';
 import 'vl_bottom_nav.dart';
+import 'welcome_line.dart';
 
 /// Mirrors TMA `App.jsx` shell: header + tab body + bottom nav + toast.
 class AppShell extends ConsumerWidget {
@@ -38,6 +39,7 @@ class AppShell extends ConsumerWidget {
                 if (!app.hideHeader)
                   _AppHeader(
                     name: name,
+                    returning: app.isAuthenticated && !app.demoMode,
                     streak: app.userProfile.streak,
                   ),
                 Expanded(
@@ -127,10 +129,15 @@ class _TabBodyState extends State<_TabBody>
 }
 
 class _AppHeader extends StatelessWidget {
-  const _AppHeader({required this.name, required this.streak});
+  const _AppHeader({
+    required this.name,
+    required this.streak,
+    required this.returning,
+  });
 
   final String name;
   final int streak;
+  final bool returning;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +156,7 @@ class _AppHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Welcome back, $name',
+                  welcomeGreeting(name: name, returning: returning),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

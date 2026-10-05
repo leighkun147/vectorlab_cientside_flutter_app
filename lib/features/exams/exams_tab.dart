@@ -288,7 +288,8 @@ class _ExamsTabState extends ConsumerState<ExamsTab> {
     );
   }
 
-  Widget _buildCatalogBody(List<ExamGrade> grades) {
+  Widget _buildCatalogBody(List<ExamGrade> rawGrades) {
+    final grades = sortExamGradesForProfile(rawGrades, null);
     _ensureGradeSelection(grades);
     if (grades.isEmpty) {
       return _CatalogMessage(

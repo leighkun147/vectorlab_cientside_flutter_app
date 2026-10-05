@@ -15,7 +15,7 @@ class StudyPlanEntryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(appControllerProvider);
-    if (app.curriculum == null) return const SizedBox.shrink();
+    if (!app.isAuthenticated || app.demoMode) return const SizedBox.shrink();
     final topics = app.studyPlanTopics;
     final chip = _headerChip(app);
     final subtitle = app.studyPlanError ??
@@ -134,11 +134,8 @@ class StudyPlanContinueCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(appControllerProvider);
+    if (!app.isAuthenticated || app.demoMode) return const SizedBox.shrink();
     final topics = app.studyPlanTopics;
-    if (app.curriculum == null) return const SizedBox.shrink();
-    if (!app.studyPlanLoading && (app.studyPlanWeek == null || topics.isEmpty)) {
-      return const SizedBox.shrink();
-    }
     if (app.studyPlanLoading && topics.isEmpty) {
       return const Padding(
         padding: EdgeInsets.only(bottom: 16),
@@ -146,6 +143,44 @@ class StudyPlanContinueCard extends ConsumerWidget {
           child: Text(
             "Loading this week's plan…",
             style: TextStyle(color: VlColors.hint, fontSize: 13),
+          ),
+        ),
+      );
+    }
+    if (topics.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: _PlanShell(
+          child: InkWell(
+            onTap: () {
+              final ctrl = ref.read(appControllerProvider);
+              ctrl.loadStudyPlan();
+              ctrl.setProfileStudyPlanFocus(true);
+              ctrl.setActiveTab(AppTab.profile);
+            },
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "THIS WEEK'S PLAN",
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: VlColors.accentGreen,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Weekly path and today’s sessions',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: VlColors.text,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );

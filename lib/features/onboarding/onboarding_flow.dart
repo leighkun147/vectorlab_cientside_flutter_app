@@ -143,6 +143,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       }
 
       if (!mounted) return;
+      ref.read(appControllerProvider).loadStudyPlan();
       setState(() => _revealing = true);
     } on ApiException catch (e) {
       app.showToast(
@@ -172,9 +173,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               stream: _stream,
               onDone: () async {
                 final done = ref.read(appControllerProvider);
-                done.setActiveTab(AppTab.study);
                 await done.finishOnboarding();
-                done.showToast('You’re in — time to study');
+                await done.loadStudyPlan();
+                done.setActiveTab(AppTab.profile);
+                done.setProfileStudyPlanFocus(true);
               },
             ),
           ),

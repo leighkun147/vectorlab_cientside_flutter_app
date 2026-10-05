@@ -195,7 +195,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     style: TextStyle(color: VlColors.hint),
                                   ),
                                 )
-                              : !app.guestH2hUsed && !busy
+                              : !busy
                               ? TextButton(
                                   onPressed: () {
                                     ref

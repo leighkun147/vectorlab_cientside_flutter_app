@@ -777,16 +777,21 @@ List<ExamGrade> filterExamCatalogByStream(
   ].where((g) => g.sections.isNotEmpty).toList();
 }
 
+/// Chip order is always grade 9 → 12. [profileGrade] only chooses which chip
+/// starts selected; it does not jump to the front of the row.
 List<ExamGrade> sortExamGradesForProfile(
   List<ExamGrade> catalog,
   int? profileGrade,
 ) {
-  if (profileGrade == null) return catalog;
   final list = [...catalog]..sort((a, b) {
-      final aMatch = a.gradeNum == profileGrade ? 0 : 1;
-      final bMatch = b.gradeNum == profileGrade ? 0 : 1;
-      if (aMatch != bMatch) return aMatch.compareTo(bMatch);
-      return (a.gradeNum ?? 0).compareTo(b.gradeNum ?? 0);
+      int order(ExamGrade g) =>
+          g.gradeNum ??
+          parseGradeNumber(g.label) ??
+          parseGradeNumber(g.key) ??
+          0;
+      final byNumber = order(a).compareTo(order(b));
+      if (byNumber != 0) return byNumber;
+      return a.label.compareTo(b.label);
     });
   return list;
 }
