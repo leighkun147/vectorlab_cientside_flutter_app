@@ -183,6 +183,8 @@ class AppController extends ChangeNotifier {
   int? _pendingFoxTo;
   int _studyPlanLoadGen = 0;
   bool _walletHydrated = false;
+  int _walletEpoch = 0;
+  Future<void> _walletWriteChain = Future<void>.value();
   dynamic _serverStudyPlanRaw;
   String? _planSessionChapter;
   String? _planSessionTopic;
@@ -524,20 +526,43 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// One wallet read or write at a time, so a boot reload cannot erase a
+  /// session that finished while the file was being read.
+  Future<T> _withWallet<T>(Future<T> Function() action) {
+    final previous = _walletWriteChain;
+    final gate = Completer<void>();
+    _walletWriteChain = gate.future;
+    return previous
+        .then<void>((_) {}, onError: (_, _) {})
+        .then((_) => action())
+        .whenComplete(() {
+          if (!gate.isCompleted) gate.complete();
+        });
+  }
+
   /// Layer the phone reserve on top of the D1 pool from boot. Same-month boot
   /// does not refill the local chunk.
   Future<void> _absorbBootCredits() async {
     final uid = userUid;
+    final epoch = _walletEpoch;
     if (uid == null || uid.isEmpty || demoMode) return;
-    await _localProfile.loadInto(wallet, uid);
-    wallet.expireAvailableGrantIfNeeded();
-    if (creditsSnapshot != null) {
-      wallet.applyCreditReserveFromBoot(creditsSnapshot);
-    }
-    wallet.applyBulkGrantFromBoot(bulkGrant);
-    _walletHydrated = true;
-    _mergeServerStudyPlanProgress();
-    await _localProfile.save(wallet, uid);
+    await _withWallet(() async {
+      if (epoch != _walletEpoch || userUid != uid || demoMode) return;
+      await _localProfile.loadInto(wallet, uid);
+      if (epoch != _walletEpoch || userUid != uid) {
+        if (userUid != uid) wallet.resetMemory();
+        return;
+      }
+      wallet.expireAvailableGrantIfNeeded();
+      if (creditsSnapshot != null) {
+        wallet.applyCreditReserveFromBoot(creditsSnapshot);
+      }
+      wallet.applyBulkGrantFromBoot(bulkGrant);
+      _walletHydrated = true;
+      _mergeServerStudyPlanProgress();
+      if (epoch != _walletEpoch || userUid != uid) return;
+      await _localProfile.save(wallet, uid);
+    });
   }
 
   /// Signed-in profile always has a credits map so the remaining bar stays
@@ -608,8 +633,12 @@ class AppController extends ChangeNotifier {
 
   Future<void> _persistWallet() async {
     final uid = userUid;
+    final epoch = _walletEpoch;
     if (uid == null || uid.isEmpty || demoMode) return;
-    await _localProfile.save(wallet, uid);
+    await _withWallet(() async {
+      if (epoch != _walletEpoch || userUid != uid || demoMode) return;
+      await _localProfile.save(wallet, uid);
+    });
   }
 
   /// Challenge / H2H available count from boot-loaded bank (0 D1) — TMA parity.
@@ -1413,20 +1442,24 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Wipe in-memory + persisted auth so the next login cannot inherit quiz,
-  /// vault, pending XP, or navigation from the previous account.
+  /// Wipe in-memory auth so the next login cannot inherit quiz, vault, or
+  /// navigation. Unsynced XP stays in the per-account file and session queue.
   Future<void> _resetClientAuthState({
     bool preserveDemoPrefs = false,
   }) async {
+    _walletEpoch++;
+    userUid = null;
+    await _withWallet(() async {
+      wallet.resetMemory();
+      _walletHydrated = false;
+    });
     await _sessionStorage.clear();
-    await _pendingQueue.clear();
     if (!preserveDemoPrefs) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('vl_demo_mode');
     }
 
     authToken = null;
-    userUid = null;
     demoMode = false;
     telegramLoginPending = false;
     authHydrating = false;
@@ -1448,7 +1481,6 @@ class AppController extends ChangeNotifier {
     _pendingFoxFrom = null;
     _pendingFoxTo = null;
     _serverStudyPlanRaw = null;
-    _walletHydrated = false;
     creditsSnapshot = null;
     economyCosts = null;
     curriculum = null;
@@ -2439,15 +2471,10 @@ class AppController extends ChangeNotifier {
 
   /// Returns `true` when there was nothing to flush or flush succeeded.
   Future<bool> _flushPendingSessions({bool silent = false}) async {
-    if (!isAuthenticated) return true;
-    final all = await _pendingQueue.load();
-    final pending = all.where((e) {
-      final owner = e['_uid']?.toString();
-      return owner == null || owner.isEmpty || owner == userUid;
-    }).toList();
-    if (pending.length != all.length) {
-      await _pendingQueue.save(pending);
-    }
+    final uid = userUid;
+    if (!isAuthenticated || uid == null || uid.isEmpty) return true;
+    await _pendingQueue.dropUnstamped();
+    final pending = await _pendingQueue.loadForUid(uid);
     if (pending.isEmpty) return true;
     try {
       final cleaned = pending.map((e) {
@@ -2455,7 +2482,7 @@ class AppController extends ChangeNotifier {
         return m;
       }).toList();
       await _api.completeSessionBatch(cleaned);
-      await _pendingQueue.clear();
+      await _pendingQueue.removeForUid(uid);
       if (!silent) {
         showToast(
           'Synced ${pending.length} offline session${pending.length == 1 ? '' : 's'}',

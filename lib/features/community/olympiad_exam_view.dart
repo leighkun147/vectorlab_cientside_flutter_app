@@ -11,6 +11,15 @@ import '../../models/question.dart';
 import '../../models/study_models.dart';
 import '../../state/app_controller.dart';
 
+const olympiadSessionPrefix = 'vl_oly_session_v1';
+const olympiadPendingPrefix = 'vl_oly_pending_v1';
+
+/// Per-account key. A missing uid means the row must not be written.
+String? olympiadPrefsKey(String prefix, String? uid) {
+  if (uid == null || uid.isEmpty) return null;
+  return '${prefix}_$uid';
+}
+
 /// Live olympiad exam. Same rules as the Mini App: pack by olympiad id,
 /// wall-clock end time, local score, submit only in the final 25%.
 class OlympiadExamView extends ConsumerStatefulWidget {
@@ -34,8 +43,6 @@ class OlympiadExamView extends ConsumerStatefulWidget {
 }
 
 class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
-  static const _sessionKey = 'vl_oly_session_v1';
-  static const _pendingKey = 'vl_oly_pending_v1';
   bool _loading = true;
   String? _error;
   List<VlQuestion> _questions = [];
@@ -154,11 +161,17 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
     return !DateTime.now().isBefore(opens);
   }
 
+  String? get _accountUid => ref.read(appControllerProvider).userUid;
+
   Future<void> _persistSession() async {
+    final key = olympiadPrefsKey(olympiadSessionPrefix, _accountUid);
+    if (key == null) return;
     final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(olympiadSessionPrefix);
     await prefs.setString(
-      _sessionKey,
+      key,
       jsonEncode({
+        'uid': _accountUid,
         'olympiadId': widget.olympiadId,
         'answers': _answers.map((k, v) => MapEntry('$k', v)),
         'index': _index,
@@ -168,18 +181,24 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
   }
 
   Future<void> _restoreSession() async {
+    final uid = _accountUid;
+    final key = olympiadPrefsKey(olympiadSessionPrefix, uid);
+    if (key == null) return;
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_sessionKey);
+    await prefs.remove(olympiadSessionPrefix);
+    final raw = prefs.getString(key);
     if (raw == null || raw.isEmpty) return;
     final decoded = jsonDecode(raw);
-    if (decoded is! Map || decoded['olympiadId']?.toString() != widget.olympiadId) {
+    if (decoded is! Map ||
+        decoded['uid']?.toString() != uid ||
+        decoded['olympiadId']?.toString() != widget.olympiadId) {
       return;
     }
     final answers = <int, int>{};
     final rawAnswers = decoded['answers'];
     if (rawAnswers is Map) {
-      rawAnswers.forEach((key, value) {
-        final i = int.tryParse('$key');
+      rawAnswers.forEach((answerKey, value) {
+        final i = int.tryParse('$answerKey');
         final sel = int.tryParse('$value');
         if (i != null && sel != null && i >= 0 && i < _questions.length) {
           answers[i] = sel;
@@ -200,15 +219,24 @@ class _OlympiadExamViewState extends ConsumerState<OlympiadExamView> {
 
   Future<void> _clearSession() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_sessionKey);
-    await prefs.remove(_pendingKey);
+    final sessionKey = olympiadPrefsKey(olympiadSessionPrefix, _accountUid);
+    final pendingKey = olympiadPrefsKey(olympiadPendingPrefix, _accountUid);
+    if (sessionKey != null) await prefs.remove(sessionKey);
+    if (pendingKey != null) await prefs.remove(pendingKey);
+    await prefs.remove(olympiadSessionPrefix);
+    await prefs.remove(olympiadPendingPrefix);
   }
 
   Future<void> _savePending(int score, int elapsed) async {
+    final uid = _accountUid;
+    final key = olympiadPrefsKey(olympiadPendingPrefix, uid);
+    if (key == null) return;
     final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(olympiadPendingPrefix);
     await prefs.setString(
-      _pendingKey,
+      key,
       jsonEncode({
+        'uid': uid,
         'olympiadId': widget.olympiadId,
         'score': score,
         'timeTakenSeconds': elapsed,

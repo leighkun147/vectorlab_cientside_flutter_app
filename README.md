@@ -23,8 +23,8 @@ PR web previews: [`docs/PREVIEW_CI.md`](docs/PREVIEW_CI.md) (Cloudflare Pages)
 ```bash
 flutter pub get
 flutter run \
-  --dart-define=API_URL=https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev \
-  --dart-define=WORKER_URL=https://vectorlabs-orchestrator.vectorlabs-dev.workers.dev \
+  --dart-define=API_URL=https://vectorlabs.stream \
+  --dart-define=WORKER_URL=https://vectorlabs.stream/orchestrator \
   --dart-define=ALLOW_DEMO_PACKS=true
 ```
 

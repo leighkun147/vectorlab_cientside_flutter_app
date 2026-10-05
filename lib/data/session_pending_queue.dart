@@ -30,8 +30,9 @@ class SessionPendingQueue {
   }
 
   Future<void> enqueue(Map<String, dynamic> session, {String? uid}) async {
+    if (uid == null || uid.isEmpty) return;
     final entry = Map<String, dynamic>.from(session);
-    if (uid != null && uid.isNotEmpty) entry['_uid'] = uid;
+    entry['_uid'] = uid;
     final list = await load();
     final id = entry['sessionId']?.toString();
     list.removeWhere((e) => e['sessionId']?.toString() == id);
@@ -39,16 +40,31 @@ class SessionPendingQueue {
     await save(list);
   }
 
-  /// Drop sessions that belong to another account before flush.
+  /// Rows stamped for this account. Unstamped rows are never returned.
   Future<List<Map<String, dynamic>>> loadForUid(String? uid) async {
+    if (uid == null || uid.isEmpty) return [];
     final list = await load();
-    if (uid == null || uid.isEmpty) return list;
-    return list
-        .where((e) {
-          final owner = e['_uid']?.toString();
-          return owner == null || owner.isEmpty || owner == uid;
-        })
-        .toList();
+    return list.where((e) => e['_uid']?.toString() == uid).toList();
+  }
+
+  /// Remove one account's rows. Other accounts stay on disk.
+  Future<void> removeForUid(String uid) async {
+    if (uid.isEmpty) return;
+    final list = await load();
+    final kept = list.where((e) => e['_uid']?.toString() != uid).toList();
+    if (kept.length == list.length) return;
+    await save(kept);
+  }
+
+  /// Drop rows with no account stamp so the next login cannot claim them.
+  Future<void> dropUnstamped() async {
+    final list = await load();
+    final kept = list.where((e) {
+      final owner = e['_uid']?.toString();
+      return owner != null && owner.isNotEmpty;
+    }).toList();
+    if (kept.length == list.length) return;
+    await save(kept);
   }
 
   Future<void> clear() async {

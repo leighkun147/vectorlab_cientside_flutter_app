@@ -20,7 +20,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  bool _demoOpening = false;
   bool _testerOpening = false;
   bool _telegramLaunching = false;
   bool _testerPage = false;
@@ -49,23 +48,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Future<void> _enterDemo() async {
-    final app = ref.read(appControllerProvider);
-    if (app.canEnterApp || _demoOpening || _testerOpening) return;
-    setState(() => _demoOpening = true);
-    try {
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      if (!mounted) return;
-      ref.read(appControllerProvider).enterDemoMode();
-    } finally {
-      if (mounted) setState(() => _demoOpening = false);
-    }
-  }
-
   void _openTesterPage() {
     final app = ref.read(appControllerProvider);
     if (app.canEnterApp ||
-        _demoOpening ||
         _testerOpening ||
         _telegramLaunching ||
         app.telegramLoginPending) {
@@ -79,11 +64,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final app = ref.watch(appControllerProvider);
     ref.listen<AppController>(appControllerProvider, (prev, next) {
       final nowIn = next.canEnterApp;
-      if (_wasInApp &&
-          !nowIn &&
-          (_demoOpening || _testerOpening || _telegramLaunching)) {
+      if (_wasInApp && !nowIn && (_testerOpening || _telegramLaunching)) {
         setState(() {
-          _demoOpening = false;
           _testerOpening = false;
           _telegramLaunching = false;
         });
@@ -94,8 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _wasInApp = nowIn;
     });
     final waitingTelegram = app.telegramLoginPending || app.authHydrating;
-    final busy =
-        _demoOpening || _testerOpening || _telegramLaunching || waitingTelegram;
+    final busy = _testerOpening || _telegramLaunching || waitingTelegram;
 
     return Scaffold(
       backgroundColor: VlColors.background,
@@ -212,36 +193,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 )
                               : const SizedBox(width: double.infinity),
                         ),
-                        if (ApiConfig.allowDemoPacks) ...[
-                          const SizedBox(height: 4),
-                          VlPressScale(
-                            enabled: !busy,
-                            child: OutlinedButton(
-                              onPressed: busy ? null : _enterDemo,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: VlColors.text,
-                                side: const BorderSide(
-                                  color: VlColors.borderStrong,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                textStyle: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              child: Text(
-                                _demoOpening
-                                    ? 'Opening…'
-                                    : 'Continue with demo packs',
-                              ),
-                            ),
-                          ),
-                        ],
                         const SizedBox(height: 16),
                         const Text(
                           'Approve in Telegram and you are back on your account.',

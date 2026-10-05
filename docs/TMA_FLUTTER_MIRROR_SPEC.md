@@ -55,7 +55,7 @@ Auth handshake differs (no WebApp `initData` inside Flutter) — see §3.
 Do **not** add Flutter-only routes, migrations, or Worker deploys for this client. Port UI/flows against the existing TMA contract.
 
 **Do not use** legacy `vectorlab-api.duckdns.org` / Hetzner for new work.  
-Default Flutter `API_URL` = `https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev`.
+Default Flutter `API_URL` = `https://vectorlabs.stream`. Packs use `https://vectorlabs.stream/orchestrator`.
 
 ---
 
@@ -270,8 +270,8 @@ From TMA `writePolicy.js`:
 cd "vectorlab_cientside_flutter_app"
 flutter pub get
 flutter run \
-  --dart-define=API_URL=https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev \
-  --dart-define=WORKER_URL=https://vectorlabs-orchestrator.vectorlabs-dev.workers.dev \
+  --dart-define=API_URL=https://vectorlabs.stream \
+  --dart-define=WORKER_URL=https://vectorlabs.stream/orchestrator \
   --dart-define=ALLOW_DEMO_PACKS=true
 ```
 

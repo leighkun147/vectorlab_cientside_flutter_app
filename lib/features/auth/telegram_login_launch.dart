@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_custom_tabs/flutter_custom_tabs.dart' as tabs;
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
@@ -11,6 +12,7 @@ import '../../core/theme/vl_colors.dart';
 class TelegramLoginLauncher {
   tabs.CustomTabsSession? _session;
   Future<void>? _prepareInFlight;
+  bool _openingFresh = false;
 
   Uri get loginUri => Uri.parse(ApiConfig.telegramLoginUrl());
 
@@ -88,6 +90,24 @@ class TelegramLoginLauncher {
       if (!ok) {
         throw Exception('Could not open Telegram login');
       }
+    }
+  }
+
+  /// Phone-number login with a private cookie jar, so the browser cannot
+  /// reuse the last Telegram account.
+  Future<void> openFreshAccount() async {
+    if (_openingFresh) return;
+    _openingFresh = true;
+    try {
+      await close();
+      const channel = MethodChannel('vectorlab/login');
+      await channel.invokeMethod<void>('openFreshTelegram', {
+        'url': ApiConfig.freshTelegramAuthUrl(),
+      });
+    } finally {
+      Future<void>.delayed(const Duration(seconds: 2), () {
+        _openingFresh = false;
+      });
     }
   }
 

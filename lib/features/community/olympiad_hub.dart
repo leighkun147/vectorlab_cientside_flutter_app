@@ -90,10 +90,16 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
 
   Future<void> _retryPendingOlympiadSubmit(ApiClient api) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('vl_oly_pending_v1');
+    await prefs.remove(olympiadPendingPrefix);
+    await prefs.remove(olympiadSessionPrefix);
+    final uid = ref.read(appControllerProvider).userUid;
+    final pendingKey = olympiadPrefsKey(olympiadPendingPrefix, uid);
+    final sessionKey = olympiadPrefsKey(olympiadSessionPrefix, uid);
+    if (pendingKey == null) return;
+    final raw = prefs.getString(pendingKey);
     if (raw == null || raw.isEmpty) return;
     final decoded = jsonDecode(raw);
-    if (decoded is! Map) return;
+    if (decoded is! Map || decoded['uid']?.toString() != uid) return;
     final id = decoded['olympiadId']?.toString() ?? '';
     final score = int.tryParse('${decoded['score'] ?? ''}');
     if (id.isEmpty || score == null) return;
@@ -105,8 +111,8 @@ class _OlympiadHubState extends ConsumerState<OlympiadHub> {
         timeTakenSeconds: int.tryParse('${decoded['timeTakenSeconds'] ?? 0}') ?? 0,
         backup: true,
       );
-      await prefs.remove('vl_oly_pending_v1');
-      await prefs.remove('vl_oly_session_v1');
+      await prefs.remove(pendingKey);
+      if (sessionKey != null) await prefs.remove(sessionKey);
     } catch (_) {}
   }
 

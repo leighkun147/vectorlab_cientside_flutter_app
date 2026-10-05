@@ -1,9 +1,9 @@
-/// Backend endpoints — same gateways as the TMA client env (Cloudflare primary).
+/// Backend endpoints — same gateways as the TMA, on vectorlabs.stream.
+/// `/api/*` is the backend Worker. `/orchestrator/*` is the pack Worker.
 abstract final class ApiConfig {
   static const String apiBaseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue:
-        'https://vectorlab-backend-cloudflare.vectorlabs-dev.workers.dev',
+    defaultValue: 'https://vectorlabs.stream',
   );
 
   static const String uiConfigCdnUrl = String.fromEnvironment(
@@ -13,7 +13,7 @@ abstract final class ApiConfig {
 
   static const String workerUrl = String.fromEnvironment(
     'WORKER_URL',
-    defaultValue: 'https://vectorlabs-orchestrator.vectorlabs-dev.workers.dev',
+    defaultValue: 'https://vectorlabs.stream/orchestrator',
   );
 
   /// OpenSSL AES salt for encrypted academic packs (TMA `VITE_ACADEMIC_PACK_SALT`).
@@ -33,6 +33,13 @@ abstract final class ApiConfig {
   /// (`play_tester_access`) and is set from the admin console.
   static const int playTesterPasswordLength = 8;
 
+  /// Hosted Telegram Login Widget. Same public host as [apiBaseUrl], so
+  /// Telegram's confirmation names vectorlabs.stream.
+  static const String telegramLoginBaseUrl = String.fromEnvironment(
+    'TELEGRAM_LOGIN_URL',
+    defaultValue: 'https://vectorlabs.stream',
+  );
+
   /// Hosted Telegram Login Widget page (Custom Tabs / in-app browser).
   /// Public Play policy pages on the same Worker as the API.
   static String get privacyPolicyUrl {
@@ -48,8 +55,21 @@ abstract final class ApiConfig {
   static String telegramLoginUrl({
     String redirect = 'vectorlab://auth-callback',
   }) {
-    final base = apiBaseUrl.replaceAll(RegExp(r'/$'), '');
+    final base = telegramLoginBaseUrl.replaceAll(RegExp(r'/$'), '');
     final q = Uri.encodeQueryComponent(redirect);
     return '$base/auth/telegram-login?redirect=$q';
+  }
+
+  /// Telegram phone login for an account other than the one Chrome remembers.
+  /// The origin is the public site, which is the name Telegram shows.
+  static String freshTelegramAuthUrl() {
+    final origin = telegramLoginBaseUrl.replaceAll(RegExp(r'/$'), '');
+    return Uri.https('oauth.telegram.org', '/auth', {
+      'bot_id': '8890029116',
+      'origin': origin,
+      'embed': '1',
+      'request_access': 'write',
+      'return_to': telegramLoginUrl(),
+    }).toString();
   }
 }

@@ -72,9 +72,11 @@ class _VectorLabAppState extends ConsumerState<VectorLabApp> {
   }
 
   Future<void> _handleAuthUri(Uri uri) async {
-    // ignore: avoid_print
-    print('[VL] auth uri: $uri');
     if (uri.scheme != 'vectorlab' || uri.host != 'auth-callback') return;
+    if (uri.queryParameters['switch'] == '1') {
+      unawaited(telegramLoginLauncher.openFreshAccount());
+      return;
+    }
     // Drop the Custom Tab immediately so boot can finish on this screen.
     unawaited(telegramLoginLauncher.close());
     final token = uri.queryParameters['token'];
@@ -86,11 +88,7 @@ class _VectorLabAppState extends ConsumerState<VectorLabApp> {
       return;
     }
     // Android often delivers the same cold-start URI twice.
-    if (token == _lastHandledAuthToken) {
-      // ignore: avoid_print
-      print('[VL] auth uri deduped');
-      return;
-    }
+    if (token == _lastHandledAuthToken) return;
     _lastHandledAuthToken = token;
 
     final app = ref.read(appControllerProvider);
@@ -109,11 +107,6 @@ class _VectorLabAppState extends ConsumerState<VectorLabApp> {
         return '$first $last'.trim();
       }();
 
-      // ignore: avoid_print
-      print(
-        '[VL] accepting token len=${token.length} uid=${uri.queryParameters['uid']} '
-        'username=$uname name=$tgDisplayName isNewUser=$isNewUserParam',
-      );
       await app.acceptAuthResponse({
         'token': token,
         'uid': uri.queryParameters['uid'],
@@ -134,24 +127,17 @@ class _VectorLabAppState extends ConsumerState<VectorLabApp> {
           telegramUsername: uname,
           telegramDisplayName: tgDisplayName,
         );
-        // ignore: avoid_print
-        print(
-          '[VL] signed in canEnter=${app.canEnterApp} '
-          'name=${app.userProfile.name} uid=${app.userUid}',
-        );
         app.showToast('Signed in with Telegram');
-      } catch (e) {
-        // ignore: avoid_print
-        print('[VL] boot after login: $e');
+      } catch (_) {
+        debugPrint('[VL] boot after login failed');
         await app.abortAuthHydration(
           'Could not load your account. Try signing in again.',
         );
       }
-    } catch (e, st) {
-      // ignore: avoid_print
-      print('[VL] acceptAuth failed: $e\n$st');
+    } catch (_) {
+      debugPrint('[VL] acceptAuth failed');
       app.cancelTelegramLogin();
-      await app.abortAuthHydration('Login failed: $e');
+      await app.abortAuthHydration('Login failed. Try again.');
     }
   }
 

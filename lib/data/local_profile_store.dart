@@ -15,6 +15,10 @@ class LocalProfileStore {
   static String keyFor(String uid) => 'vl_prof_local_v1_$uid';
 
   Future<void> loadInto(CreditWallet wallet, String uid) async {
+    if (uid.isEmpty) {
+      wallet.resetMemory();
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(keyFor(uid));
     if (raw == null || raw.isEmpty) {
@@ -32,6 +36,7 @@ class LocalProfileStore {
   }
 
   Future<void> save(CreditWallet wallet, String uid) async {
+    if (uid.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(keyFor(uid), jsonEncode(wallet.toJson()));
   }
